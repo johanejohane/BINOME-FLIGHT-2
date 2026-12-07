@@ -1,3 +1,10 @@
+<?php
+/**
+ * @var string[] $errors
+ * @var array{username: string, email: string} $form
+ * @var string $csrfToken
+ */
+?>
 <!DOCTYPE html>
 <html lang="fr">
 
@@ -6,6 +13,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Créer un utilisateur</title>
+       <link rel="stylesheet" href="/css/style.css">
 </head>
 
 <body>

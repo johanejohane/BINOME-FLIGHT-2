@@ -25,7 +25,7 @@ final class RequireRole
     {
         $userId = $_SESSION['user']['id'] ?? null;
 
-        $db = $this->app->get('db');
+        $db = $this->app->db();
 
         if (
             !is_int($userId)

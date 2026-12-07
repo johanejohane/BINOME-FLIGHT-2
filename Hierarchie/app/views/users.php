@@ -1,3 +1,16 @@
+<?php
+/**
+ * @var array<int, array{id: int|string, username: string, email: string, role: string}> $users
+ * @var string $role
+ * @var string|null $message
+ * @var string $csrfToken
+ * @var int $page
+ * @var int $totalPages
+ * @var int $totalUsers
+ * @var int $firstUser
+ * @var int $lastUser
+ */
+?>
 <!DOCTYPE html>
 <html lang="fr">
 
@@ -6,6 +19,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Gestion des utilisateurs</title>
+       <link rel="stylesheet" href="/css/style.css">
 </head>
 
 <body>

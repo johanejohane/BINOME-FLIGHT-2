@@ -1,0 +1,711 @@
+
+/* ==========================================================================
+   GESTION DES UTILISATEURS
+   Modern UI - Professional Design
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. VARIABLES
+   -------------------------------------------------------------------------- */
+
+:root {
+    color-scheme: light;
+
+    --bg: #f5f7fc;
+    --surface: #ffffff;
+    --surface-hover: #f8faff;
+
+    --text: #172033;
+    --muted: #788399;
+
+    --border: #e6eaf2;
+
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --primary-light: #eef2ff;
+
+    --danger: #dc2626;
+    --danger-hover: #b91c1c;
+
+    --success-bg: #ecfdf3;
+    --success-text: #15803d;
+
+    --error-bg: #fef2f2;
+    --error-text: #dc2626;
+
+    --info-bg: #eff6ff;
+    --info-text: #1d4ed8;
+
+    --radius: 14px;
+    --radius-sm: 9px;
+
+    --shadow:
+        0 4px 6px rgba(15, 23, 42, .02),
+        0 10px 30px rgba(15, 23, 42, .06);
+
+    --shadow-hover:
+        0 12px 35px rgba(15, 23, 42, .10);
+
+    --transition: .2s ease;
+}
+
+/* --------------------------------------------------------------------------
+   2. DARK MODE
+   -------------------------------------------------------------------------- */
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+
+        --bg: #0c101b;
+        --surface: #151b2a;
+        --surface-hover: #1b2335;
+
+        --text: #edf0f7;
+        --muted: #9aa5ba;
+
+        --border: #293247;
+
+        --primary: #818cf8;
+        --primary-hover: #6366f1;
+        --primary-light: #252b50;
+
+        --danger: #f87171;
+        --danger-hover: #ef4444;
+
+        --success-bg: #102b20;
+        --success-text: #86efac;
+
+        --error-bg: #321a20;
+        --error-text: #fca5a5;
+
+        --info-bg: #172747;
+        --info-text: #93c5fd;
+
+        --shadow:
+            0 8px 30px rgba(0, 0, 0, .25);
+
+        --shadow-hover:
+            0 15px 40px rgba(0, 0, 0, .4);
+    }
+}
+
+/* --------------------------------------------------------------------------
+   3. RESET & GLOBAL
+   -------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 2rem 1.25rem;
+
+    font-family:
+        Inter,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        sans-serif;
+
+    font-size: 15px;
+    line-height: 1.6;
+
+    color: var(--text);
+    background: var(--bg);
+
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+
+    transition:
+        background var(--transition),
+        color var(--transition);
+}
+
+::selection {
+    color: white;
+    background: var(--primary);
+}
+
+button,
+input {
+    font: inherit;
+}
+
+/* --------------------------------------------------------------------------
+   4. LAYOUT
+   -------------------------------------------------------------------------- */
+
+body.centered {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.card,
+.container {
+    width: 100%;
+    margin: 0 auto;
+    padding: 2rem;
+
+    background: var(--surface);
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+
+    box-shadow: var(--shadow);
+
+    transition:
+        box-shadow var(--transition),
+        background var(--transition);
+}
+
+.card {
+    max-width: 440px;
+}
+
+.container {
+    max-width: 1100px;
+}
+
+.card:hover,
+.container:hover {
+    box-shadow: var(--shadow-hover);
+}
+
+/* --------------------------------------------------------------------------
+   5. TYPOGRAPHY
+   -------------------------------------------------------------------------- */
+
+h1,
+h2,
+h3 {
+    color: var(--text);
+    font-weight: 700;
+    letter-spacing: -.035em;
+}
+
+h1 {
+    margin: 0 0 1.5rem;
+    font-size: 1.8rem;
+    line-height: 1.25;
+}
+
+h2 {
+    margin: 0 0 .75rem;
+    font-size: 1.15rem;
+}
+
+h3 {
+    font-size: 1rem;
+}
+
+p {
+    margin: 0 0 1rem;
+}
+
+.muted {
+    color: var(--muted);
+    font-size: .92rem;
+}
+
+/* --------------------------------------------------------------------------
+   6. LINKS
+   -------------------------------------------------------------------------- */
+
+a {
+    color: var(--primary);
+    font-weight: 500;
+    text-decoration: none;
+
+    transition: color var(--transition);
+}
+
+a:hover {
+    color: var(--primary-hover);
+    text-decoration: underline;
+}
+
+/* --------------------------------------------------------------------------
+   7. ACTIONS
+   -------------------------------------------------------------------------- */
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .8rem;
+
+    margin-bottom: 1.5rem;
+}
+
+.actions p {
+    margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   8. BUTTONS
+   -------------------------------------------------------------------------- */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+
+    min-height: 42px;
+    padding: .65rem 1.2rem;
+
+    color: #fff;
+    background: var(--primary);
+
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+
+    font-size: .92rem;
+    font-weight: 600;
+
+    cursor: pointer;
+    text-decoration: none;
+
+    transition:
+        background var(--transition),
+        transform var(--transition),
+        box-shadow var(--transition);
+}
+
+.btn:hover {
+    color: #fff;
+    background: var(--primary-hover);
+
+    transform: translateY(-2px);
+
+    box-shadow: 0 5px 15px rgba(79, 70, 229, .2);
+
+    text-decoration: none;
+}
+
+.btn:active {
+    transform: translateY(0);
+}
+
+.btn:focus-visible {
+    outline: 3px solid color-mix(
+        in srgb,
+        var(--primary) 35%,
+        transparent
+    );
+
+    outline-offset: 3px;
+}
+
+.btn-block {
+    width: 100%;
+}
+
+.btn-danger {
+    color: white;
+    background: var(--danger);
+}
+
+.btn-danger:hover {
+    color: white;
+    background: var(--danger-hover);
+}
+
+.btn-secondary {
+    color: var(--text);
+    background: var(--surface);
+
+    border-color: var(--border);
+}
+
+.btn-secondary:hover {
+    color: var(--text);
+    background: var(--surface-hover);
+    box-shadow: none;
+}
+
+.btn-small {
+    min-height: 34px;
+    padding: .4rem .8rem;
+    font-size: .82rem;
+}
+
+/* --------------------------------------------------------------------------
+   9. FORMS
+   -------------------------------------------------------------------------- */
+
+.field {
+    margin-bottom: 1.25rem;
+}
+
+.field label {
+    display: block;
+    margin-bottom: .45rem;
+
+    color: var(--text);
+
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.field input {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+
+    padding: .7rem .9rem;
+
+    color: var(--text);
+    background: var(--bg);
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+
+    font-size: .95rem;
+
+    transition:
+        border-color var(--transition),
+        box-shadow var(--transition),
+        background var(--transition);
+}
+
+.field input::placeholder {
+    color: var(--muted);
+    opacity: .7;
+}
+
+.field input:hover {
+    border-color: var(--muted);
+}
+
+.field input:focus {
+    outline: none;
+
+    background: var(--surface);
+    border-color: var(--primary);
+
+    box-shadow: 0 0 0 4px color-mix(
+        in srgb,
+        var(--primary) 13%,
+        transparent
+    );
+}
+
+.field input:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+/* --------------------------------------------------------------------------
+   10. ALERTS / MESSAGES
+   -------------------------------------------------------------------------- */
+
+.alert {
+    position: relative;
+
+    padding: 1rem 1.1rem;
+    margin-bottom: 1.25rem;
+
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+
+    font-size: .92rem;
+    font-weight: 500;
+}
+
+.alert ul {
+    margin: .5rem 0 0;
+    padding-left: 1.3rem;
+}
+
+.alert-success {
+    color: var(--success-text);
+    background: var(--success-bg);
+    border-color: color-mix(in srgb, var(--success-text) 20%, transparent);
+}
+
+.alert-error {
+    color: var(--error-text);
+    background: var(--error-bg);
+    border-color: color-mix(in srgb, var(--error-text) 20%, transparent);
+}
+
+.alert-info {
+    color: var(--info-text);
+    background: var(--info-bg);
+    border-color: color-mix(in srgb, var(--info-text) 20%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   11. ROLE BADGES
+   -------------------------------------------------------------------------- */
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: .3rem .75rem;
+
+    border-radius: 999px;
+
+    font-size: .78rem;
+    font-weight: 700;
+
+    text-transform: capitalize;
+    letter-spacing: .02em;
+}
+
+.badge-user {
+    color: #475569;
+    background: #e2e8f0;
+}
+
+.badge-manager {
+    color: #a16207;
+    background: #fef3c7;
+}
+
+.badge-admin {
+    color: #4338ca;
+    background: #e0e7ff;
+}
+
+@media (prefers-color-scheme: dark) {
+    .badge-user {
+        color: #cbd5e1;
+        background: #334155;
+    }
+
+    .badge-manager {
+        color: #fcd34d;
+        background: #422f0b;
+    }
+
+    .badge-admin {
+        color: #c7d2fe;
+        background: #292d59;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   12. TABLES
+   -------------------------------------------------------------------------- */
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+
+    margin-bottom: 1.5rem;
+
+    background: var(--surface);
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+
+    scrollbar-width: thin;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+
+    font-size: .9rem;
+}
+
+th,
+td {
+    padding: .95rem 1.1rem;
+
+    text-align: left;
+    white-space: nowrap;
+
+    border-bottom: 1px solid var(--border);
+}
+
+th {
+    color: var(--muted);
+    background: var(--bg);
+
+    font-size: .76rem;
+    font-weight: 700;
+
+    text-transform: uppercase;
+    letter-spacing: .07em;
+}
+
+td {
+    color: var(--text);
+}
+
+tbody tr {
+    transition: background var(--transition);
+}
+
+tbody tr:hover {
+    background: var(--surface-hover);
+}
+
+tbody tr:last-child td {
+    border-bottom: none;
+}
+
+td form {
+    display: inline-flex;
+    margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   13. PAGINATION
+   -------------------------------------------------------------------------- */
+
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+
+    align-items: center;
+    justify-content: center;
+
+    gap: .6rem;
+
+    margin-top: 1.5rem;
+}
+
+.pagination a,
+.pagination span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 38px;
+    min-height: 38px;
+
+    padding: .4rem .75rem;
+
+    color: var(--text);
+    background: var(--surface);
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    font-size: .88rem;
+    font-weight: 600;
+
+    transition: all var(--transition);
+}
+
+.pagination a:hover {
+    color: white;
+    background: var(--primary);
+    border-color: var(--primary);
+
+    text-decoration: none;
+}
+
+.pagination .active {
+    color: white;
+    background: var(--primary);
+    border-color: var(--primary);
+}
+
+/* --------------------------------------------------------------------------
+   14. RESPONSIVE DESIGN
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 768px) {
+    body {
+        padding: 1.25rem .85rem;
+    }
+
+    .container,
+    .card {
+        padding: 1.5rem;
+    }
+
+    .container {
+        max-width: 100%;
+    }
+
+    h1 {
+        font-size: 1.5rem;
+    }
+
+    .actions {
+        align-items: stretch;
+    }
+
+    .actions .btn {
+        flex: 1;
+    }
+
+    th,
+    td {
+        padding: .8rem;
+    }
+}
+
+@media (max-width: 520px) {
+    body {
+        padding: 1rem .65rem;
+    }
+
+    .card,
+    .container {
+        padding: 1.2rem;
+        border-radius: 11px;
+    }
+
+    body.centered {
+        align-items: flex-start;
+    }
+
+    .card {
+        margin-top: 2rem;
+    }
+
+    h1 {
+        font-size: 1.35rem;
+    }
+
+    .actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .actions .btn {
+        width: 100%;
+    }
+
+    .btn {
+        min-height: 44px;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   15. ACCESSIBILITY & MOTION
+   -------------------------------------------------------------------------- */
+
+:focus:not(:focus-visible) {
+    outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+    }
+}
