@@ -1,5 +1,5 @@
 <?php
-
+$ds = DIRECTORY_SEPARATOR;
 /**********************************************
  *      FlightPHP Skeleton Sample Config      *
  **********************************************
