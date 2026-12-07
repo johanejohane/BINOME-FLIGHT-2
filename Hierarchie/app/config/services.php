@@ -6,7 +6,7 @@ use flight\database\PdoWrapper;
 use flight\debug\database\PdoQueryCapture;
 use flight\debug\tracy\TracyExtensionLoader;
 use Tracy\Debugger;
-
+use Flight;
 $ds = DIRECTORY_SEPARATOR;
 
 /*********************************************
@@ -18,7 +18,7 @@ $ds = DIRECTORY_SEPARATOR;
 | Tracy Debugger
 |--------------------------------------------------------------------------
 */
-
+$app = Flight::app();
 Debugger::enable();
 Debugger::$logDirectory = __DIR__ . $ds . '..' . $ds . 'log';
 Debugger::$strictMode = true;
