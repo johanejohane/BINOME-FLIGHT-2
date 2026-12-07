@@ -1,0 +1,29 @@
+INSERT
+OR IGNORE INTO users (
+    username,
+    hash_password,
+    email,
+    role,
+    jwt_token
+)
+VALUES (
+        'demo_user',
+        '$2y$12$38wGFO9ntzFU9y4HXL7GnuZ/.Cq94ryleC16/q98swXQyTEboRV1u',
+        'demo_user@example.test',
+        'user',
+        ''
+    ),
+    (
+        'demo_manager',
+        '$2y$12$38wGFO9ntzFU9y4HXL7GnuZ/.Cq94ryleC16/q98swXQyTEboRV1u',
+        'demo_manager@example.test',
+        'manager',
+        ''
+    ),
+    (
+        'demo_admin',
+        '$2y$12$38wGFO9ntzFU9y4HXL7GnuZ/.Cq94ryleC16/q98swXQyTEboRV1u',
+        'demo_admin@example.test',
+        'admin',
+        ''
+    );

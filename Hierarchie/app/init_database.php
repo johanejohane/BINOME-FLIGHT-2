@@ -19,3 +19,26 @@ if ($columns !== $expectedColumns) {
 }
 
 echo 'Base SQLite initialisée et table users vérifiée.' . PHP_EOL;
+
+$seed = file_get_contents(__DIR__ . '/seed.sql');
+if ($seed === false) {
+    throw new RuntimeException('Impossible de lire seed.sql.');
+}
+
+$database->exec($seed);
+
+for ($i = 1; $i <= 30; $i++) {
+    $username = 'user' . $i;
+    $password = password_hash('Demo1234!', PASSWORD_DEFAULT);
+    $email = 'user' . $i . '@example.com';
+    $role = 'user';
+
+    $stmt = $database->prepare('INSERT OR IGNORE INTO users (username, hash_password, email, role, jwt_token) VALUES (:username, :hash_password, :email, :role, :jwt_token)');
+    $stmt->execute([
+        ':username' => $username,
+        ':hash_password' => $password,
+        ':email' => $email,
+        ':role' => $role,
+        ':jwt_token' => '',
+    ]);
+}
