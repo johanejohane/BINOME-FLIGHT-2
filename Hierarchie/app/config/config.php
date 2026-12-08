@@ -1,4 +1,7 @@
 <?php
+
+use flight\database\SimplePdo;
+
 $ds = DIRECTORY_SEPARATOR;
 /**********************************************
  *      FlightPHP Skeleton Sample Config      *
@@ -61,6 +64,22 @@ $app->set('flight.content_length', false);    // Send content length header. Usu
 $nonce = bin2hex(random_bytes(16));
 $app->set('csp_nonce', $nonce);
 
+$databasePath = __DIR__ . $ds . '..' . $ds . 'database.sqlite';
+
+$app->register(
+	'db',
+	SimplePdo::class,
+	[
+		'sqlite:' . $databasePath,
+		null,
+		null,
+		[
+			PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+			PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+		]
+	]
+);
+
 /**********************************************
  *           User Configuration               *
  **********************************************/
@@ -76,7 +95,7 @@ return [
 		// 'password' => 'your_password',  // Database password (never commit real passwords)
 
 		// SQLite Example:
-		// 'file_path' => __DIR__ . $ds . '..' . $ds . 'database.sqlite', // Path to SQLite file
+		'file_path' => $databasePath, // Path to SQLite file
 	],
 
 	// Google OAuth Credentials

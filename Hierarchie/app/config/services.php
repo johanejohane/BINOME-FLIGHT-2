@@ -1,7 +1,7 @@
 <?php
 
 use flight\Engine;
-use flight\database\PdoWrapper;
+use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
 use Tracy\Debugger;
 
@@ -46,35 +46,38 @@ if (
 |--------------------------------------------------------------------------
 */
 
-// Chemin correct : app/database.sqlite
-$databasePath = __DIR__
-    . DIRECTORY_SEPARATOR . '..'
-    . DIRECTORY_SEPARATOR . 'database.sqlite';
+// $databasePath = $config['database']['file_path'] ?? null;
 
-$databasePath = realpath($databasePath) ?: $databasePath;
+// if (!is_string($databasePath) || $databasePath === '') {
+//     throw new RuntimeException(
+//         'Le chemin SQLite database.file_path doit être défini dans config.php.'
+//     );
+// }
 
-if (!is_file($databasePath)) {
-    throw new RuntimeException(
-        'Base SQLite introuvable : ' . $databasePath
-    );
-}
+// $databasePath = realpath($databasePath) ?: $databasePath;
 
-/*
-|--------------------------------------------------------------------------
-| Enregistrement du service db dans FlightPHP
-|--------------------------------------------------------------------------
-*/
+// if (!is_file($databasePath)) {
+//     throw new RuntimeException(
+//         'Base SQLite introuvable : ' . $databasePath
+//     );
+// }
 
-$app->register(
-    'db',
-    PdoWrapper::class,
-    [
-        'sqlite:' . $databasePath,
-        null,
-        null,
-        [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
-        ]
-    ]
-);
+// /*
+// |--------------------------------------------------------------------------
+// | Enregistrement du service db dans FlightPHP
+// |--------------------------------------------------------------------------
+// */
+
+// $app->register(
+//     'db',
+//     SimplePdo::class,
+//     [
+//         'sqlite:' . $databasePath,
+//         null,
+//         null,
+//         [
+//             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+//             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+//         ]
+//     ]
+// );

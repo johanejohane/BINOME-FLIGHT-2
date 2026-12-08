@@ -1,10 +1,3 @@
-<?php
-/**
- * @var string[] $errors
- * @var array{username: string, email: string} $form
- * @var string $csrfToken
- */
-?>
 <!DOCTYPE html>
 <html lang="fr">
 
@@ -13,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Créer un utilisateur</title>
-       <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/style.css">
 </head>
 
 <body>
@@ -28,43 +21,16 @@
             </a>
         </p>
 
-        <?php if (!empty($errors)): ?>
-
-            <div role="alert">
-
-                <h2>Erreurs :</h2>
-
-                <ul>
-
-                    <?php foreach ($errors as $error): ?>
-
-                        <li>
-                            <?= htmlspecialchars(
-                                $error,
-                                ENT_QUOTES,
-                                'UTF-8'
-                            ) ?>
-                        </li>
-
-                    <?php endforeach; ?>
-
-                </ul>
-
-            </div>
-
-        <?php endif; ?>
-
         <form action="/users" method="POST">
 
             <input
                 type="hidden"
                 name="csrf_token"
                 value="<?= htmlspecialchars(
-                    $csrfToken,
-                    ENT_QUOTES,
-                    'UTF-8'
-                ) ?>"
-            >
+                            $csrfToken,
+                            ENT_QUOTES,
+                            'UTF-8'
+                        ) ?>">
 
             <div>
 
@@ -78,13 +44,20 @@
                     name="username"
                     minlength="3"
                     maxlength="32"
+                    aria-invalid="<?= isset($errors['username']) ? 'true' : 'false' ?>"
+                    <?= isset($errors['username']) ? 'aria-describedby="username-error"' : '' ?>
                     value="<?= htmlspecialchars(
-                        $form['username'],
-                        ENT_QUOTES,
-                        'UTF-8'
-                    ) ?>"
-                    required
-                >
+                                $form['username'],
+                                ENT_QUOTES,
+                                'UTF-8'
+                            ) ?>"
+                    required>
+
+                <?php if (isset($errors['username'])): ?>
+                    <p id="username-error" role="alert">
+                        <?= htmlspecialchars($errors['username'], ENT_QUOTES, 'UTF-8') ?>
+                    </p>
+                <?php endif; ?>
 
             </div>
 
@@ -98,13 +71,20 @@
                     type="email"
                     id="email"
                     name="email"
+                    aria-invalid="<?= isset($errors['email']) ? 'true' : 'false' ?>"
+                    <?= isset($errors['email']) ? 'aria-describedby="email-error"' : '' ?>
                     value="<?= htmlspecialchars(
-                        $form['email'],
-                        ENT_QUOTES,
-                        'UTF-8'
-                    ) ?>"
-                    required
-                >
+                                $form['email'],
+                                ENT_QUOTES,
+                                'UTF-8'
+                            ) ?>"
+                    required>
+
+                <?php if (isset($errors['email'])): ?>
+                    <p id="email-error" role="alert">
+                        <?= htmlspecialchars($errors['email'], ENT_QUOTES, 'UTF-8') ?>
+                    </p>
+                <?php endif; ?>
 
             </div>
 
@@ -119,8 +99,15 @@
                     id="password"
                     name="password"
                     minlength="8"
-                    required
-                >
+                    aria-invalid="<?= isset($errors['password']) ? 'true' : 'false' ?>"
+                    <?= isset($errors['password']) ? 'aria-describedby="password-error"' : '' ?>
+                    required>
+
+                <?php if (isset($errors['password'])): ?>
+                    <p id="password-error" role="alert">
+                        <?= htmlspecialchars($errors['password'], ENT_QUOTES, 'UTF-8') ?>
+                    </p>
+                <?php endif; ?>
 
             </div>
 

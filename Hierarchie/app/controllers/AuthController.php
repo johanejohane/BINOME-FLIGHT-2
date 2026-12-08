@@ -3,15 +3,15 @@
 namespace app\controllers;
 
 use app\models\User;
-use flight\database\PdoWrapper;
+use flight\database\SimplePdo;
 use Flight;
 use PDOException;
 use RuntimeException;
 
 final class AuthController
 {
-    private PdoWrapper $db;
-    public function __construct(PdoWrapper $db)
+    private SimplePdo $db;
+    public function __construct(SimplePdo $db)
     {
         $this->db = $db;
     }
@@ -163,7 +163,7 @@ final class AuthController
                 $form['username']
             )
         ) {
-            $errors[] =
+            $errors['username'] =
                 'Le nom doit contenir entre 3 et 32 caractères.';
         }
 
@@ -174,13 +174,13 @@ final class AuthController
                 FILTER_VALIDATE_EMAIL
             ) === false
         ) {
-            $errors[] = 'Adresse email invalide.';
+            $errors['email'] = 'Adresse email invalide.';
         }
         if (
             !is_string($password)
             || strlen($password) < 8
         ) {
-            $errors[] =
+            $errors['password'] =
                 'Le mot de passe doit contenir au moins 8 caractères.';
         }
 
@@ -216,10 +216,10 @@ final class AuthController
             $message = $exception->getMessage();
 
             if (strpos($message, 'users.username') !== false) {
-                $errors[] =
+                $errors['username'] =
                     'Ce nom d’utilisateur existe déjà.';
             } elseif (strpos($message, 'users.email') !== false) {
-                $errors[] =
+                $errors['email'] =
                     'Cette adresse email existe déjà.';
             } else {
                 throw $exception;
