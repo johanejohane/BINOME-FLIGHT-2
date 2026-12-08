@@ -89,6 +89,14 @@ $router->group(
             )
         ]);
 
+        $router->post(
+            '/users/delete',
+            [$authController, 'deleteUser']
+        )->addMiddleware([
+            AuthUser::class,
+            new Role($app, ['manager', 'admin'])
+        ]);
+
         /*
         |--------------------------------------------------------------------------
         | Routes accessibles uniquement aux administrateurs

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @var array<int, array{id: int|string, username: string, email: string, role: string}> $users
+ * @var array<int, array{id: int|string, username: string, email: string, role: string, deleted_at: string|null}> $users
  * @var string $role
  * @var string|null $message
  * @var string $csrfToken
@@ -80,6 +80,10 @@
                     <th>Rôle</th>
 
                     <?php if ($role === 'admin'): ?>
+                        <th>État</th>
+                    <?php endif; ?>
+
+                    <?php if (in_array($role, ['manager', 'admin'], true)): ?>
                         <th>Actions</th>
                     <?php endif; ?>
 
@@ -122,13 +126,23 @@
                         </td>
 
                         <?php if ($role === 'admin'): ?>
+                            <td>
+                                <?php if ($user['deleted_at'] !== null): ?>
+                                    Supprimé le <?= htmlspecialchars($user['deleted_at'], ENT_QUOTES, 'UTF-8') ?>
+                                <?php else: ?>
+                                    Actif
+                                <?php endif; ?>
+                            </td>
+                        <?php endif; ?>
+
+                        <?php if (in_array($role, ['manager', 'admin'], true)): ?>
 
                             <td>
 
-                                <?php if (
+                                <?php if ($user['deleted_at'] === null && $role === 'admin' && (
                                     $user['role'] === 'user'
                                     || $user['role'] === 'manager'
-                                ): ?>
+                                )): ?>
 
                                     <?php
                                     $targetRole = $user['role'] === 'user'
@@ -168,10 +182,37 @@
 
                                     </form>
 
-                                <?php else: ?>
+                                <?php endif; ?>
 
+                                <?php if ($user['deleted_at'] === null && $user['role'] === 'user'): ?>
+                                    <form action="/users/delete" method="POST">
+                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                        <input type="hidden" name="user_id" value="<?= (int) $user['id'] ?>">
+                                        <input type="hidden" name="delete_action" value="soft">
+                                        <button type="submit">Supprimer</button>
+                                    </form>
+                                <?php endif; ?>
+
+                                <?php if ($role === 'admin' && $user['deleted_at'] !== null): ?>
+                                    <form action="/users/delete" method="POST">
+                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                        <input type="hidden" name="user_id" value="<?= (int) $user['id'] ?>">
+                                        <input type="hidden" name="delete_action" value="restore">
+                                        <button type="submit">Réactiver</button>
+                                    </form>
+                                <?php endif; ?>
+
+                                <?php if ($role === 'admin'): ?>
+                                    <form action="/users/delete" method="POST" onsubmit="return confirm('Supprimer définitivement cet utilisateur ?');">
+                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                        <input type="hidden" name="user_id" value="<?= (int) $user['id'] ?>">
+                                        <input type="hidden" name="delete_action" value="permanent">
+                                        <button type="submit">Supprimer définitivement</button>
+                                    </form>
+                                <?php endif; ?>
+
+                                <?php if ($role !== 'admin' && $user['role'] !== 'user'): ?>
                                     Aucun changement possible.
-
                                 <?php endif; ?>
 
                             </td>

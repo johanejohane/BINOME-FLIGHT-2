@@ -29,7 +29,7 @@ final class Role
         }
 
         $user = $db->fetchRow(
-            'SELECT role FROM users WHERE id = ?',
+            'SELECT role FROM users WHERE id = ? AND deleted_at IS NULL',
             [(int) $userId]
         );
         $userData = $user?->getData() ?? [];

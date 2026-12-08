@@ -84,7 +84,8 @@ final class AuthController
     public function users(): void
     {
         $perPage = 10;
-        $totalUsers = User::countAll($this->db);
+        $isAdmin = ($_SESSION['user']['role'] ?? '') === 'admin';
+        $totalUsers = User::countAll($this->db, $isAdmin);
         $totalPages = max(
             1,
             (int) ceil($totalUsers / $perPage)
@@ -106,7 +107,8 @@ final class AuthController
             'users' => User::findPage(
                 $this->db,
                 $perPage,
-                ($page - 1) * $perPage
+                ($page - 1) * $perPage,
+                $isAdmin
             ),
             'role' => $_SESSION['user']['role'],
             'message' => $message,
@@ -281,6 +283,51 @@ final class AuthController
         $_SESSION['flash_message'] = $success
             ? 'Rôle modifié avec succès.'
             : 'Aucune modification effectuée.';
+        Flight::redirect('/users');
+    }
+
+    public function deleteUser(): void
+    {
+        $request = Flight::request();
+        if (!$this->verifyCsrf($request->data->csrf_token)) {
+            Flight::halt(403, 'Requête invalide.');
+            return;
+        }
+
+        $userId = filter_var($request->data->user_id, FILTER_VALIDATE_INT);
+        $action = $request->data->delete_action;
+        if (!is_int($userId) || $userId <= 0 || !is_string($action)) {
+            Flight::halt(400, 'Paramètres invalides.');
+            return;
+        }
+        if ($userId === (int) $_SESSION['user']['id']) {
+            $_SESSION['flash_message'] = 'Vous ne pouvez pas supprimer votre propre compte.';
+            Flight::redirect('/users');
+            return;
+        }
+
+        $role = $_SESSION['user']['role'] ?? '';
+        if ($action === 'soft' && in_array($role, ['manager', 'admin'], true)) {
+            $success = User::softDelete($this->db, $userId);
+            $message = $success
+                ? 'Utilisateur supprimé (suppression logique).'
+                : 'Suppression impossible : seuls les utilisateurs peuvent être supprimés par cette action.';
+        } elseif ($action === 'restore' && $role === 'admin') {
+            $success = User::restore($this->db, $userId);
+            $message = $success
+                ? 'Utilisateur réactivé avec succès.'
+                : 'Cet utilisateur est déjà actif ou introuvable.';
+        } elseif ($action === 'permanent' && $role === 'admin') {
+            $success = User::deletePermanently($this->db, $userId);
+            $message = $success
+                ? 'Utilisateur supprimé définitivement.'
+                : 'Utilisateur introuvable.';
+        } else {
+            Flight::halt(403, 'Accès interdit.');
+            return;
+        }
+
+        $_SESSION['flash_message'] = $message;
         Flight::redirect('/users');
     }
     public function logout(): void
