@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 $database = new PDO('sqlite:' . __DIR__ . '/database.sqlite');
 $database->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$database->exec('PRAGMA foreign_keys = ON');
 
 $schema = file_get_contents(__DIR__ . '/schema.sql');
 if ($schema === false) {
@@ -18,7 +19,17 @@ if ($columns !== $expectedColumns) {
     throw new RuntimeException('La table users ne correspond pas au schéma attendu.');
 }
 
-echo 'Base SQLite initialisée et table users vérifiée.' . PHP_EOL;
+foreach (['categories', 'products'] as $table) {
+    $exists = $database->query(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '" . $table . "'"
+    )->fetchColumn();
+
+    if ((int) $exists !== 1) {
+        throw new RuntimeException('La table ' . $table . ' est absente.');
+    }
+}
+
+echo 'Base SQLite initialisée, tables users, categories et products vérifiées.' . PHP_EOL;
 
 $seed = file_get_contents(__DIR__ . '/seed.sql');
 if ($seed === false) {
