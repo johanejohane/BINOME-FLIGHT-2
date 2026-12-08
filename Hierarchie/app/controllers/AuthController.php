@@ -101,6 +101,7 @@ final class AuthController
             : 1;
         $message = $_SESSION['flash_message'] ?? null;
         unset($_SESSION['flash_message']);
+        
         Flight::render('users', [
             'users' => User::findPage(
                 $this->db,
@@ -302,7 +303,7 @@ final class AuthController
         session_destroy();
         Flight::redirect('/login');
     }
-    private function verifyCsrf($token): bool
+    private function verifyCsrf(String $token): bool
     {
         return (
             is_string($token)
