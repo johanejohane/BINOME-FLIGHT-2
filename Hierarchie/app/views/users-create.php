@@ -32,6 +32,15 @@
                             'UTF-8'
                         ) ?>">
 
+            <input
+                type="hidden"
+                name="form_token"
+                value="<?= htmlspecialchars(
+                            $formToken,
+                            ENT_QUOTES,
+                            'UTF-8'
+                        ) ?>">
+
             <div>
 
                 <label for="username">

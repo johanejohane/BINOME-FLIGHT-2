@@ -125,13 +125,15 @@ final class AuthController
     }
     public function showCreateUser(): void
     {
+        $formToken = $this->createUserFormToken();
         Flight::render('users-create', [
             'errors' => [],
             'form' => [
                 'username' => '',
                 'email' => ''
             ],
-            'csrfToken' => $_SESSION['csrf_token']
+            'csrfToken' => $_SESSION['csrf_token'],
+            'formToken' => $formToken
         ]);
     }
 
@@ -141,6 +143,11 @@ final class AuthController
         $csrfToken = $request->data->csrf_token;
         if (!$this->verifyCsrf($csrfToken)) {
             Flight::halt(403, 'Requête invalide.');
+            return;
+        }
+        $formToken = $request->data->form_token;
+        if (!$this->consumeCreateUserFormToken($formToken)) {
+            Flight::halt(409, 'Ce formulaire a déjà été envoyé ou a expiré.');
             return;
         }
         $username = $request->data->username;
@@ -335,7 +342,27 @@ final class AuthController
         Flight::render('users-create', [
             'errors' => $errors,
             'form' => $form,
-            'csrfToken' => $_SESSION['csrf_token']
+            'csrfToken' => $_SESSION['csrf_token'],
+            'formToken' => $this->createUserFormToken()
         ]);
+    }
+
+    private function createUserFormToken(): string
+    {
+        $token = bin2hex(random_bytes(32));
+        $_SESSION['create_user_form_token'] = $token;
+        return $token;
+    }
+
+    private function consumeCreateUserFormToken($token): bool
+    {
+        $expectedToken = $_SESSION['create_user_form_token'] ?? null;
+        unset($_SESSION['create_user_form_token']);
+
+        return (
+            is_string($token)
+            && is_string($expectedToken)
+            && hash_equals($expectedToken, $token)
+        );
     }
 }
