@@ -15,10 +15,9 @@ final class AuthUser
         $this->app = $app;
     }
 
-    public function before(array $params): void
+    public function before(): void
     {
         $token = $_SESSION['token'] ?? null;
-
         $user = $_SESSION['user'] ?? null;
 
         if (
@@ -27,11 +26,7 @@ final class AuthUser
             || !is_array($user)
             || !isset($user['id'], $user['username'])
         ) {
-            $this->app->response()->header(
-                'Location',
-                '/login'
-            );
-
+            $this->app->response()->header('Location', '/login');
             $this->app->halt(303);
         }
     }
@@ -40,4 +35,6 @@ final class AuthUser
     {
         return null;
     }
+
+    private Engine $app;
 }
