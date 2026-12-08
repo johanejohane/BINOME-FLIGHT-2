@@ -1,28 +1,27 @@
 <?php
+declare(strict_types=1);
 namespace app\models;
-
 use flight\database\PdoWrapper;
-
 final class Category
 {
-     /**
-     * @return array<int, array{id: int|string, name: string}>
-     */
-    public function findAll(PdoWrapper $db)
+    // Récupérer toutes les catégories
+    public static function findAll(PdoWrapper $db): array
     {
-        $rows = $db->fetchAll('SELECT * FROM  categories ORDER BY  name ASC');
+        $rows = $db->fetchAll(
+            'SELECT id, name FROM categories ORDER BY name ASC'
+        );
         $categories = [];
-        foreach($rows as $row)
-        {
-            $categories[]= $row->getData();
+        foreach ($rows as $row) {
+            $categories[] = $row->getData();
         }
         return $categories;
     }
-
-    public function exist(PdoWrapper $db,int $id): bool
+    // Vérifier si une catégorie existe
+    public static function exists(PdoWrapper $db, int $id): bool
     {
         $result = $db->fetchField(
-            'SELECT COUNT(*) categories WHERE id = ?',[$id]
+            'SELECT COUNT(*) FROM categories WHERE id = ?',
+            [$id]
         );
         if ($result > 0) {
             return true;
