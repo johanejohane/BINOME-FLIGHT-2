@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use app\controllers\AuthController;
+use app\controllers\ProductController;
 use app\middlewares\AuthUser;
 use app\middlewares\RequireRole;
 use app\middlewares\SecurityHeadersMiddleware;
@@ -22,6 +23,10 @@ $authController = new AuthController(
     $app->db()
 );
 
+$productController = new ProductController(
+    $app->db()
+);
+
 /*
 |--------------------------------------------------------------------------
 | Routes publiques
@@ -32,7 +37,8 @@ $router->group(
     '',
     function (Router $router) use (
         $app,
-        $authController
+        $authController,
+        $productController
     ): void {
 
         /*
@@ -127,6 +133,79 @@ $router->group(
                 ['admin']
             )
         ]);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Produits : lecture pour tout utilisateur connecté
+        |--------------------------------------------------------------------------
+        */
+
+        $router->get(
+            '/products',
+            [$productController, 'index']
+        )->addMiddleware(AuthUser::class);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Produits : écriture pour les managers et administrateurs
+        | (/products/new est déclarée avant /products/@id)
+        |--------------------------------------------------------------------------
+        */
+
+        $router->get(
+            '/products/new',
+            [$productController, 'showCreate']
+        )->addMiddleware([
+            AuthUser::class,
+            new RequireRole(
+                $app,
+                ['manager', 'admin']
+            )
+        ]);
+
+        $router->post(
+            '/products',
+            [$productController, 'create']
+        )->addMiddleware([
+            AuthUser::class,
+            new RequireRole(
+                $app,
+                ['manager', 'admin']
+            )
+        ]);
+
+        $router->get(
+            '/products/@id:[0-9]+/edit',
+            [$productController, 'showEdit']
+        )->addMiddleware([
+            AuthUser::class,
+            new RequireRole(
+                $app,
+                ['manager', 'admin']
+            )
+        ]);
+
+        $router->post(
+            '/products/@id:[0-9]+',
+            [$productController, 'update']
+        )->addMiddleware([
+            AuthUser::class,
+            new RequireRole(
+                $app,
+                ['manager', 'admin']
+            )
+        ]);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Produits : détail (lecture)
+        |--------------------------------------------------------------------------
+        */
+
+        $router->get(
+            '/products/@id:[0-9]+',
+            [$productController, 'show']
+        )->addMiddleware(AuthUser::class);
 
     },
     [
