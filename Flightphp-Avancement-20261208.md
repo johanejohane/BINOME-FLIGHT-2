@@ -112,11 +112,17 @@
 - [x] Saisie conservée après une erreur
 - [x] Protection contre le double envoi (bouton désactivé ou jeton)
 - [x] Validation côté serveur au moins aussi stricte que côté client
-- [ ] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
+- [x] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
 
 | Formulaire | Règles de validation | Message d'erreur affiché |
 |---|---|---|
-| … | … | … |
+| Connexion | Jeton CSRF valide ; nom d'utilisateur et mot de passe non vides ; compte actif et mot de passe vérifié avec son hash. | « Identifiants invalides. » si un champ manque ; « Nom d’utilisateur ou mot de passe incorrect. » si les identifiants ne correspondent pas ; « Requête invalide. » si le jeton CSRF est incorrect. |
+| Création d'un utilisateur | Jetons CSRF et de formulaire valides (le jeton de formulaire est à usage unique) ; nom de 3 à 32 caractères, lettres/chiffres/`_`/`-` ; adresse email valide ; mot de passe d'au moins 8 caractères ; nom et email uniques. | « Le nom doit contenir entre 3 et 32 caractères. », « Adresse email invalide. », « Le mot de passe doit contenir au moins 8 caractères. », ou message indiquant que le nom ou l'adresse email existe déjà ; erreur explicite si le formulaire a déjà été envoyé ou a expiré. |
+| Modification du profil | Jeton CSRF valide ; nom de 3 à 32 caractères, lettres/chiffres/`_`/`-` ; adresse email valide et unique. Seuls le nom et l'email sont modifiables, pas le rôle. | « Le nom doit contenir entre 3 et 32 caractères. », « Adresse email invalide. », « Ce nom ou cette adresse email est déjà utilisé. », ou message si le compte ne peut plus être modifié. |
+| Changement de mot de passe | Jeton CSRF valide ; les trois champs sont obligatoires ; ancien mot de passe vérifié ; nouveau mot de passe d'au moins 8 caractères ; confirmation identique. | « Tous les champs du formulaire de mot de passe sont obligatoires. », « Le mot de passe actuel est incorrect. », « Le nouveau mot de passe doit contenir au moins 8 caractères. », ou « La confirmation du nouveau mot de passe ne correspond pas. » |
+| Promotion d'un utilisateur | Jeton CSRF valide ; identifiant entier positif ; rôle cible accepté par le modèle (`manager` ou `admin`) ; impossible de modifier son propre rôle. | « Paramètres invalides. », « Vous ne pouvez pas modifier votre propre rôle. », « Rôle modifié avec succès. » ou « Aucune modification effectuée. » |
+| Suppression, réactivation ou suppression définitive | Jeton CSRF valide ; identifiant entier positif ; action autorisée selon le rôle (suppression logique par manager/admin, réactivation et suppression définitive par admin) ; impossible d'agir sur son propre compte. | « Paramètres invalides. », « Vous ne pouvez pas supprimer votre propre compte. », ou un message de succès/échec correspondant à l'action ; « Accès interdit. » si l'action n'est pas autorisée. |
+| Déconnexion | Jeton CSRF valide. | « Requête invalide. » si le jeton CSRF est incorrect. |
 
 ---
 
