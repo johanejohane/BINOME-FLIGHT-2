@@ -157,7 +157,7 @@ $router->group(
             [$productController, 'showCreate']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
                 $app,
                 ['manager', 'admin']
             )
@@ -168,7 +168,7 @@ $router->group(
             [$productController, 'create']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
                 $app,
                 ['manager', 'admin']
             )
@@ -179,7 +179,7 @@ $router->group(
             [$productController, 'showEdit']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
                 $app,
                 ['manager', 'admin']
             )
@@ -190,7 +190,7 @@ $router->group(
             [$productController, 'update']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
                 $app,
                 ['manager', 'admin']
             )
