@@ -34,6 +34,24 @@ final class Product
         return (int) $result;
     }
 
+    // Tous les produits (id, nom, prix) pour une liste déroulante
+    public static function findAllForSelect(PdoWrapper $db): array
+    {
+        $rows = $db->fetchAll(
+            'SELECT id, name, price_cents
+             FROM products
+             ORDER BY name ASC'
+        );
+
+        $products = [];
+
+        foreach ($rows as $row) {
+            $products[] = $row->getData();
+        }
+
+        return $products;
+    }
+
     // Rechercher un produit par son ID
     public static function findById(PdoWrapper $db, int $id): ?array
     {

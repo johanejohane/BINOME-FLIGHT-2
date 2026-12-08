@@ -92,6 +92,21 @@ final class User
             'SELECT COUNT(*) FROM users'
         );
     }
+    // Tous les comptes (id, nom, email) pour une liste déroulante de clients
+    public static function findAllForSelect(PdoWrapper $db): array
+    {
+        $rows = $db->fetchAll(
+            'SELECT id, username, email
+             FROM users
+             ORDER BY username ASC'
+        );
+        return array_map(
+            static function ($user): array {
+                return $user->getData();
+            },
+            $rows
+        );
+    }
     public static function promote(
         PdoWrapper $db,
         int $id,
