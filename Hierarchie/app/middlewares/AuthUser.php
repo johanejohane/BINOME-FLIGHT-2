@@ -8,8 +8,6 @@ use flight\Engine;
 
 final class AuthUser
 {
-    private Engine $app;
-
     public function __construct(Engine $app)
     {
         $this->app = $app;

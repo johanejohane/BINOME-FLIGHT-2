@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use app\controllers\AuthController;
 use app\middlewares\AuthUser;
-use app\middlewares\RequireRole;
+use app\middlewares\Role;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\Engine;
 use flight\net\Router;
@@ -83,7 +83,7 @@ $router->group(
             [$authController, 'users']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
                 $app,
                 ['manager', 'admin']
             )
@@ -100,7 +100,7 @@ $router->group(
             [$authController, 'showCreateUser']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
                 $app,
                 ['admin']
             )
@@ -111,7 +111,7 @@ $router->group(
             [$authController, 'createUser']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
                 $app,
                 ['admin']
             )
@@ -122,7 +122,7 @@ $router->group(
             [$authController, 'promoteUser']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
                 $app,
                 ['admin']
             )

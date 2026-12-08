@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @var array<int, array{id: int|string, username: string, email: string, role: string}> $users
  * @var string $role
@@ -19,7 +20,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Gestion des utilisateurs</title>
-       <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/style.css">
 </head>
 
 <body>
@@ -137,30 +138,26 @@
 
                                     <form
                                         action="/users/promote"
-                                        method="POST"
-                                    >
+                                        method="POST">
 
                                         <input
                                             type="hidden"
                                             name="csrf_token"
                                             value="<?= htmlspecialchars(
-                                                $csrfToken,
-                                                ENT_QUOTES,
-                                                'UTF-8'
-                                            ) ?>"
-                                        >
+                                                        $csrfToken,
+                                                        ENT_QUOTES,
+                                                        'UTF-8'
+                                                    ) ?>">
 
                                         <input
                                             type="hidden"
                                             name="user_id"
-                                            value="<?= (int) $user['id'] ?>"
-                                        >
+                                            value="<?= (int) $user['id'] ?>">
 
                                         <input
                                             type="hidden"
                                             name="target_role"
-                                            value="<?= $targetRole ?>"
-                                        >
+                                            value="<?= $targetRole ?>">
 
                                         <button type="submit">
 
