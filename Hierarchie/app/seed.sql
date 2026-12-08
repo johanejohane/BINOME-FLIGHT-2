@@ -59,3 +59,47 @@ VALUES
     (10, 'Agrafeuse', 'Capacité 20 feuilles.', 900, 15, 4),
     (11, 'Ciseaux', 'Lames inox, 17 cm.', 400, 0, 4),
     (12, 'Ruban adhésif', 'Lot de 6 rouleaux.', 350, 70, 4);
+
+-- ----------------------------------------------------------------------
+-- Étape 2 : commandes de démonstration
+-- Les clients sont retrouvés par leur nom (et non par leur id) pour que
+-- le seed fonctionne même si la table users contient déjà d'autres comptes.
+-- Les prix unitaires sont ceux des produits à la date du seed, et
+-- total_cents = somme des (quantité × prix unitaire) de la commande.
+-- ----------------------------------------------------------------------
+
+INSERT OR IGNORE INTO orders (
+    id,
+    user_id,
+    status,
+    total_cents
+)
+VALUES
+    -- 10 × 120 + 2 × 450 = 2100
+    (1, (SELECT id FROM users WHERE username = 'demo_user'), 'validated', 2100),
+    -- 1 × 1200 = 1200
+    (2, (SELECT id FROM users WHERE username = 'demo_user'), 'draft', 1200),
+    -- 20 × 80 + 2 × 350 = 2300
+    (3, (SELECT id FROM users WHERE username = 'demo_user'), 'delivered', 2300),
+    -- 3 × 700 + 1 × 550 = 2650
+    (4, (SELECT id FROM users WHERE username = 'demo_manager'), 'validated', 2650),
+    -- 1 × 900 = 900
+    (5, (SELECT id FROM users WHERE username = 'demo_admin'), 'cancelled', 900);
+
+
+INSERT OR IGNORE INTO order_lines (
+    id,
+    order_id,
+    product_id,
+    quantity,
+    unit_price_cents
+)
+VALUES
+    (1, 1, 1, 10, 120),
+    (2, 1, 5, 2, 450),
+    (3, 2, 7, 1, 1200),
+    (4, 3, 3, 20, 80),
+    (5, 3, 12, 2, 350),
+    (6, 4, 8, 3, 700),
+    (7, 4, 9, 1, 550),
+    (8, 5, 10, 1, 900);
