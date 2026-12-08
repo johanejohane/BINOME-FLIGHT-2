@@ -110,6 +110,17 @@ $router->group(
             )
         ]);
 
+        $router->post(
+            '/users/delete',
+            [$authController, 'deleteUser']
+        )->addMiddleware([
+            AuthUser::class,
+            new Role(
+                $app,
+                ['manager', 'admin']
+            )
+        ]);
+
         /*
         |--------------------------------------------------------------------------
         | Routes accessibles uniquement aux administrateurs
@@ -141,6 +152,28 @@ $router->group(
         $router->post(
             '/users/promote',
             [$authController, 'promoteUser']
+        )->addMiddleware([
+            AuthUser::class,
+            new Role(
+                $app,
+                ['admin']
+            )
+        ]);
+
+        $router->post(
+            '/users/restore',
+            [$authController, 'restoreUser']
+        )->addMiddleware([
+            AuthUser::class,
+            new Role(
+                $app,
+                ['admin']
+            )
+        ]);
+
+        $router->post(
+            '/users/delete-permanently',
+            [$authController, 'deletePermanentlyUser']
         )->addMiddleware([
             AuthUser::class,
             new Role(

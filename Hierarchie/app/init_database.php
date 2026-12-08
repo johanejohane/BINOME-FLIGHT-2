@@ -14,8 +14,21 @@ if ($schema === false) {
 $database->exec($schema);
 
 $columns = $database->query('PRAGMA table_info(users)')->fetchAll(PDO::FETCH_COLUMN, 1);
-$expectedColumns = ['id', 'username', 'hash_password', 'email', 'role', 'jwt_token'];
-if ($columns !== $expectedColumns) {
+if (!in_array('deleted_at', $columns, true)) {
+    $database->exec('ALTER TABLE users ADD COLUMN deleted_at TEXT DEFAULT NULL');
+    $columns[] = 'deleted_at';
+}
+
+$expectedUserColumns = [
+    'id',
+    'username',
+    'hash_password',
+    'email',
+    'role',
+    'jwt_token',
+    'deleted_at'
+];
+if ($columns !== $expectedUserColumns) {
     throw new RuntimeException('La table users ne correspond pas au schéma attendu.');
 }
 

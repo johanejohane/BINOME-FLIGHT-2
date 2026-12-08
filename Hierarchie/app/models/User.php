@@ -60,7 +60,7 @@ final class User
         $user = $db->fetchRow(
             'SELECT id, username, hash_password, email, role, jwt_token
              FROM users
-             WHERE username = ?',
+             WHERE username = ? AND deleted_at IS NULL',
             [$username]
         );
         $data = $user->getData();
@@ -73,7 +73,7 @@ final class User
         $user = $db->fetchRow(
             'SELECT hash_password
              FROM users
-             WHERE id = ?',
+             WHERE id = ? AND deleted_at IS NULL',
             [$id]
         );
         $data = $user->getData();
@@ -88,7 +88,7 @@ final class User
         $statement = $db->runQuery(
             'UPDATE users
              SET username = ?, email = ?
-             WHERE id = ?',
+             WHERE id = ? AND deleted_at IS NULL',
             [$username, $email, $id]
         );
         return $statement->rowCount() > 0;
@@ -102,7 +102,7 @@ final class User
         $statement = $db->runQuery(
             'UPDATE users
              SET hash_password = ?
-             WHERE id = ? AND hash_password = ?',
+             WHERE id = ? AND hash_password = ? AND deleted_at IS NULL',
             [$newHash, $id, $currentHash]
         );
         return $statement->rowCount() > 0;
@@ -110,13 +110,16 @@ final class User
     public static function findPage(
         PdoWrapper $db,
         int $limit,
-        int $offset
+        int $offset,
+        bool $includeDeleted = false
     ): array {
+        $deletedFilter = $includeDeleted ? '' : 'WHERE deleted_at IS NULL';
         $results = $db->fetchAll(
-            'SELECT id, username, email, role
+            "SELECT id, username, email, role, deleted_at
              FROM users
+             $deletedFilter
              ORDER BY id ASC
-             LIMIT ? OFFSET ?',
+             LIMIT ? OFFSET ?",
             [$limit, $offset]
         );
         return array_map(
@@ -127,11 +130,48 @@ final class User
         );
     }
     public static function countAll(
-        PdoWrapper $db
+        PdoWrapper $db,
+        bool $includeDeleted = false
     ): int {
         return (int) $db->fetchField(
             'SELECT COUNT(*) FROM users'
+                . ($includeDeleted ? '' : ' WHERE deleted_at IS NULL')
         );
+    }
+    public static function softDelete(
+        PdoWrapper $db,
+        int $id
+    ): bool {
+        $statement = $db->runQuery(
+            "UPDATE users
+             SET deleted_at = datetime('now')
+             WHERE id = ? AND role = 'user' AND deleted_at IS NULL",
+            [$id]
+        );
+        return $statement->rowCount() > 0;
+    }
+    public static function restore(
+        PdoWrapper $db,
+        int $id
+    ): bool {
+        $statement = $db->runQuery(
+            'UPDATE users
+             SET deleted_at = NULL
+             WHERE id = ? AND deleted_at IS NOT NULL',
+            [$id]
+        );
+        return $statement->rowCount() > 0;
+    }
+    public static function deletePermanently(
+        PdoWrapper $db,
+        int $id
+    ): bool {
+        $statement = $db->runQuery(
+            'DELETE FROM users
+             WHERE id = ? AND deleted_at IS NOT NULL',
+            [$id]
+        );
+        return $statement->rowCount() > 0;
     }
     public static function promote(
         PdoWrapper $db,
@@ -149,7 +189,8 @@ final class User
             'UPDATE users
              SET role = ?
              WHERE id = ?
-             AND role = ?',
+             AND role = ?
+             AND deleted_at IS NULL',
             [
                 $targetRole,
                 $id,

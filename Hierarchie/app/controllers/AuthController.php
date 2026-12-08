@@ -3,15 +3,15 @@
 namespace app\controllers;
 
 use app\models\User;
-use flight\database\PdoWrapper;
+use flight\database\SimplePdo;
 use Flight;
 use PDOException;
 use RuntimeException;
 
 final class AuthController
 {
-    private PdoWrapper $db;
-    public function __construct(PdoWrapper $db)
+    private SimplePdo $db;
+    public function __construct(SimplePdo $db)
     {
         $this->db = $db;
     }
@@ -262,7 +262,8 @@ final class AuthController
     public function users(): void
     {
         $perPage = 10;
-        $totalUsers = User::countAll($this->db);
+        $isAdmin = ($_SESSION['user']['role'] ?? '') === 'admin';
+        $totalUsers = User::countAll($this->db, $isAdmin);
         $totalPages = max(
             1,
             (int) ceil($totalUsers / $perPage)
@@ -284,7 +285,8 @@ final class AuthController
             'users' => User::findPage(
                 $this->db,
                 $perPage,
-                ($page - 1) * $perPage
+                ($page - 1) * $perPage,
+                $isAdmin
             ),
             'role' => $_SESSION['user']['role'],
             'message' => $message,
@@ -452,6 +454,87 @@ final class AuthController
         $_SESSION['flash_message'] = $success
             ? 'Rôle modifié avec succès.'
             : 'Aucune modification effectuée.';
+        Flight::redirect('/users');
+    }
+    public function deleteUser(): void
+    {
+        $request = Flight::request();
+        if (!$this->verifyCsrf($request->data->csrf_token)) {
+            Flight::halt(403, 'Requête invalide.');
+            return;
+        }
+
+        $userId = filter_var(
+            $request->data->user_id,
+            FILTER_VALIDATE_INT
+        );
+        if (!is_int($userId) || $userId <= 0) {
+            Flight::halt(400, 'Identifiant utilisateur invalide.');
+            return;
+        }
+        if ($userId === (int) $_SESSION['user']['id']) {
+            $_SESSION['flash_message'] =
+                'Vous ne pouvez pas supprimer votre propre compte.';
+            Flight::redirect('/users');
+            return;
+        }
+
+        $success = User::softDelete($this->db, $userId);
+        $_SESSION['flash_message'] = $success
+            ? 'Utilisateur supprimé (suppression logique).'
+            : 'Suppression impossible : seuls les utilisateurs actifs peuvent être supprimés.';
+        Flight::redirect('/users');
+    }
+    public function restoreUser(): void
+    {
+        $request = Flight::request();
+        if (!$this->verifyCsrf($request->data->csrf_token)) {
+            Flight::halt(403, 'Requête invalide.');
+            return;
+        }
+
+        $userId = filter_var(
+            $request->data->user_id,
+            FILTER_VALIDATE_INT
+        );
+        if (!is_int($userId) || $userId <= 0) {
+            Flight::halt(400, 'Identifiant utilisateur invalide.');
+            return;
+        }
+
+        $success = User::restore($this->db, $userId);
+        $_SESSION['flash_message'] = $success
+            ? 'Utilisateur réactivé avec succès.'
+            : 'Cet utilisateur est déjà actif ou introuvable.';
+        Flight::redirect('/users');
+    }
+    public function deletePermanentlyUser(): void
+    {
+        $request = Flight::request();
+        if (!$this->verifyCsrf($request->data->csrf_token)) {
+            Flight::halt(403, 'Requête invalide.');
+            return;
+        }
+
+        $userId = filter_var(
+            $request->data->user_id,
+            FILTER_VALIDATE_INT
+        );
+        if (!is_int($userId) || $userId <= 0) {
+            Flight::halt(400, 'Identifiant utilisateur invalide.');
+            return;
+        }
+        if ($userId === (int) $_SESSION['user']['id']) {
+            $_SESSION['flash_message'] =
+                'Vous ne pouvez pas supprimer votre propre compte.';
+            Flight::redirect('/users');
+            return;
+        }
+
+        $success = User::deletePermanently($this->db, $userId);
+        $_SESSION['flash_message'] = $success
+            ? 'Utilisateur supprimé définitivement.'
+            : 'Seuls les utilisateurs déjà supprimés peuvent être effacés définitivement.';
         Flight::redirect('/users');
     }
     public function logout(): void
