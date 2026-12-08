@@ -50,6 +50,12 @@
             </a>
         </p>
 
+        <p>
+            <a href="/orders">
+                Commandes
+            </a>
+        </p>
+
         <?php if (
             in_array(
                 $role,

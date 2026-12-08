@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use app\controllers\AuthController;
+use app\controllers\OrderController;
 use app\controllers\ProductController;
 use app\middlewares\AuthUser;
 use app\middlewares\RequireRole;
@@ -27,6 +28,10 @@ $productController = new ProductController(
     $app->db()
 );
 
+$orderController = new OrderController(
+    $app->db()
+);
+
 /*
 |--------------------------------------------------------------------------
 | Routes publiques
@@ -38,7 +43,8 @@ $router->group(
     function (Router $router) use (
         $app,
         $authController,
-        $productController
+        $productController,
+        $orderController
     ): void {
 
         /*
@@ -206,6 +212,95 @@ $router->group(
             '/products/@id:[0-9]+',
             [$productController, 'show']
         )->addMiddleware(AuthUser::class);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Commandes : tout utilisateur connecté
+        | (les droits sur chaque commande sont vérifiés dans OrderController :
+        | un utilisateur n'accède qu'à ses propres commandes)
+        | /orders/new est déclarée avant /orders/@id
+        |--------------------------------------------------------------------------
+        */
+
+        $router->get(
+            '/orders',
+            [$orderController, 'index']
+        )->addMiddleware(AuthUser::class);
+
+        $router->get(
+            '/orders/new',
+            [$orderController, 'showCreate']
+        )->addMiddleware(AuthUser::class);
+
+        $router->post(
+            '/orders',
+            [$orderController, 'create']
+        )->addMiddleware(AuthUser::class);
+
+        $router->get(
+            '/orders/@id:[0-9]+',
+            [$orderController, 'show']
+        )->addMiddleware(AuthUser::class);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Lignes de commande (brouillon uniquement, vérifié dans le contrôleur)
+        |--------------------------------------------------------------------------
+        */
+
+        $router->post(
+            '/orders/@id:[0-9]+/lines',
+            [$orderController, 'addLine']
+        )->addMiddleware(AuthUser::class);
+
+        $router->post(
+            '/orders/@id:[0-9]+/lines/@lineId:[0-9]+',
+            [$orderController, 'updateLine']
+        )->addMiddleware(AuthUser::class);
+
+        $router->post(
+            '/orders/@id:[0-9]+/lines/@lineId:[0-9]+/delete',
+            [$orderController, 'removeLine']
+        )->addMiddleware(AuthUser::class);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Statuts : validation par le propriétaire (ou un gestionnaire)
+        |--------------------------------------------------------------------------
+        */
+
+        $router->post(
+            '/orders/@id:[0-9]+/validate',
+            [$orderController, 'validateOrder']
+        )->addMiddleware(AuthUser::class);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Statuts : livraison et annulation réservées aux managers et administrateurs
+        |--------------------------------------------------------------------------
+        */
+
+        $router->post(
+            '/orders/@id:[0-9]+/deliver',
+            [$orderController, 'deliver']
+        )->addMiddleware([
+            AuthUser::class,
+            new RequireRole(
+                $app,
+                ['manager', 'admin']
+            )
+        ]);
+
+        $router->post(
+            '/orders/@id:[0-9]+/cancel',
+            [$orderController, 'cancel']
+        )->addMiddleware([
+            AuthUser::class,
+            new RequireRole(
+                $app,
+                ['manager', 'admin']
+            )
+        ]);
 
     },
     [
