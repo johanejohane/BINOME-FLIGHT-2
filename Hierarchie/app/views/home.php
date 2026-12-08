@@ -45,6 +45,12 @@
             </strong>
         </p>
 
+        <p>
+            <a href="/products">
+                Produits
+            </a>
+        </p>
+
         <?php if (
             in_array(
                 $role,

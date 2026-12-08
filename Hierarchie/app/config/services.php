@@ -76,5 +76,10 @@ $app->register(
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
         ]
-    ]
+    ],
+     // SQLite n'applique les clés étrangères que si on les active
+    // à chaque connexion.
+    static function (PdoWrapper $db): void {
+        $db->exec('PRAGMA foreign_keys = ON');
+    }
 );
