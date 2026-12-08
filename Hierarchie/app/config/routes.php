@@ -67,6 +67,21 @@ $router->group(
             [$authController, 'home']
         )->addMiddleware(AuthUser::class);
 
+        $router->get(
+            '/profile',
+            [$authController, 'showProfile']
+        )->addMiddleware(AuthUser::class);
+
+        $router->post(
+            '/profile',
+            [$authController, 'updateProfile']
+        )->addMiddleware(AuthUser::class);
+
+        $router->post(
+            '/profile/password',
+            [$authController, 'changePassword']
+        )->addMiddleware(AuthUser::class);
+
         $router->post(
             '/logout',
             [$authController, 'logout']

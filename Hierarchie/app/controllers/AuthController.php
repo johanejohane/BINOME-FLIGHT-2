@@ -81,6 +81,192 @@ final class AuthController
             'csrfToken' => $_SESSION['csrf_token']
         ]);
     }
+    public function showProfile(): void
+    {
+        $message = $_SESSION['flash_message'] ?? null;
+        unset($_SESSION['flash_message']);
+
+        $this->renderProfile(
+            [
+                'username' => $_SESSION['user']['username'],
+                'email' => $_SESSION['user']['email']
+            ],
+            null,
+            null,
+            $message
+        );
+    }
+    public function updateProfile(): void
+    {
+        $request = Flight::request();
+        if (!$this->verifyCsrf($request->data->csrf_token)) {
+            Flight::halt(403, 'Requête invalide.');
+            return;
+        }
+
+        $username = $request->data->username;
+        $email = $request->data->email;
+        $form = [
+            'username' => is_string($username) ? trim($username) : '',
+            'email' => is_string($email) ? trim($email) : ''
+        ];
+        $error = null;
+
+        if (
+            !is_string($username)
+            || !preg_match('/\A[a-zA-Z0-9_-]{3,32}\z/', $form['username'])
+        ) {
+            $error = 'Le nom doit contenir entre 3 et 32 caractères.';
+        } elseif (
+            !is_string($email)
+            || filter_var($form['email'], FILTER_VALIDATE_EMAIL) === false
+        ) {
+            $error = 'Adresse email invalide.';
+        }
+
+        if ($error !== null) {
+            $this->renderProfile($form, $error, null);
+            return;
+        }
+
+        try {
+            $updated = User::updateProfile(
+                $this->db,
+                (int) $_SESSION['user']['id'],
+                $form['username'],
+                $form['email']
+            );
+        } catch (PDOException $exception) {
+            $message = $exception->getMessage();
+            if (
+                strpos($message, 'users.username') !== false
+                || strpos($message, 'users.email') !== false
+            ) {
+                $this->renderProfile(
+                    $form,
+                    'Ce nom ou cette adresse email est déjà utilisé.',
+                    null
+                );
+                return;
+            }
+            throw $exception;
+        }
+
+        if (!$updated) {
+            $this->renderProfile(
+                $form,
+                'Le profil est introuvable ou ne peut plus être modifié.',
+                null
+            );
+            return;
+        }
+
+        $_SESSION['user']['username'] = $form['username'];
+        $_SESSION['user']['email'] = $form['email'];
+        $_SESSION['flash_message'] = 'Profil modifié avec succès.';
+        Flight::redirect('/profile');
+    }
+    public function changePassword(): void
+    {
+        $request = Flight::request();
+        if (!$this->verifyCsrf($request->data->csrf_token)) {
+            Flight::halt(403, 'Requête invalide.');
+            return;
+        }
+
+        $currentPassword = $request->data->current_password;
+        $newPassword = $request->data->new_password;
+        $confirmPassword = $request->data->confirm_password;
+        if (
+            !is_string($currentPassword)
+            || !is_string($newPassword)
+            || !is_string($confirmPassword)
+            || $currentPassword === ''
+            || $newPassword === ''
+            || $confirmPassword === ''
+        ) {
+            $this->renderProfile(
+                [
+                    'username' => $_SESSION['user']['username'],
+                    'email' => $_SESSION['user']['email']
+                ],
+                null,
+                'Tous les champs du formulaire de mot de passe sont obligatoires.'
+            );
+            return;
+        }
+        if (strlen($newPassword) < 8) {
+            $this->renderProfile(
+                [
+                    'username' => $_SESSION['user']['username'],
+                    'email' => $_SESSION['user']['email']
+                ],
+                null,
+                'Le nouveau mot de passe doit contenir au moins 8 caractères.'
+            );
+            return;
+        }
+        if ($newPassword !== $confirmPassword) {
+            $this->renderProfile(
+                [
+                    'username' => $_SESSION['user']['username'],
+                    'email' => $_SESSION['user']['email']
+                ],
+                null,
+                'La confirmation du nouveau mot de passe ne correspond pas.'
+            );
+            return;
+        }
+
+        $user = User::findCredentialsById(
+            $this->db,
+            (int) $_SESSION['user']['id']
+        );
+        if ($user === null) {
+            Flight::halt(404, 'Compte introuvable.');
+            return;
+        }
+        if (!password_verify($currentPassword, $user['hash_password'])) {
+            $this->renderProfile(
+                [
+                    'username' => $_SESSION['user']['username'],
+                    'email' => $_SESSION['user']['email']
+                ],
+                null,
+                'Le mot de passe actuel est incorrect.'
+            );
+            return;
+        }
+
+        $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
+        if ($newHash === false) {
+            throw new RuntimeException(
+                'Impossible de sécuriser le mot de passe.'
+            );
+        }
+        if (!User::changePassword(
+            $this->db,
+            (int) $user['id'],
+            $user['hash_password'],
+            $newHash
+        )) {
+            $this->renderProfile(
+                [
+                    'username' => $_SESSION['user']['username'],
+                    'email' => $_SESSION['user']['email']
+                ],
+                null,
+                'Le mot de passe n’a pas pu être modifié. Réessayez.'
+            );
+            return;
+        }
+
+        session_regenerate_id(true);
+        $_SESSION['token'] = bin2hex(random_bytes(32));
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        $_SESSION['flash_message'] = 'Mot de passe modifié avec succès.';
+        Flight::redirect('/profile');
+    }
     public function users(): void
     {
         $perPage = 10;
@@ -357,7 +543,7 @@ final class AuthController
         session_destroy();
         Flight::redirect('/login');
     }
-    private function verifyCsrf(String $token): bool
+    private function verifyCsrf($token): bool
     {
         return (
             is_string($token)
@@ -391,6 +577,21 @@ final class AuthController
             'form' => $form,
             'csrfToken' => $_SESSION['csrf_token'],
             'formToken' => $this->createUserFormToken()
+        ]);
+    }
+
+    private function renderProfile(
+        array $form,
+        ?string $profileError,
+        ?string $passwordError,
+        ?string $message = null
+    ): void {
+        Flight::render('profile', [
+            'form' => $form,
+            'profileError' => $profileError,
+            'passwordError' => $passwordError,
+            'message' => $message,
+            'csrfToken' => $_SESSION['csrf_token']
         ]);
     }
 

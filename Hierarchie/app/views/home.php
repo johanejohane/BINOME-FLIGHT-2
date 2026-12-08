@@ -35,6 +35,10 @@
         </p>
 
         <p>
+            <a href="/profile">Modifier mon profil et mon mot de passe</a>
+        </p>
+
+        <p>
             Votre rôle :
             <strong>
                 <?= htmlspecialchars(

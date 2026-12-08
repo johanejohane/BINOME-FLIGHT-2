@@ -66,6 +66,47 @@ final class User
         $data = $user->getData();
         return $data === [] ? null : $data;
     }
+    public static function findCredentialsById(
+        PdoWrapper $db,
+        int $id
+    ): ?array {
+        $user = $db->fetchRow(
+            'SELECT id, hash_password
+             FROM users
+             WHERE id = ? AND deleted_at IS NULL',
+            [$id]
+        );
+        $data = $user->getData();
+        return $data === [] ? null : $data;
+    }
+    public static function updateProfile(
+        PdoWrapper $db,
+        int $id,
+        string $username,
+        string $email
+    ): bool {
+        $statement = $db->runQuery(
+            'UPDATE users
+             SET username = ?, email = ?
+             WHERE id = ? AND deleted_at IS NULL',
+            [$username, $email, $id]
+        );
+        return $statement->rowCount() > 0;
+    }
+    public static function changePassword(
+        PdoWrapper $db,
+        int $id,
+        string $currentHash,
+        string $newHash
+    ): bool {
+        $statement = $db->runQuery(
+            'UPDATE users
+             SET hash_password = ?
+             WHERE id = ? AND hash_password = ? AND deleted_at IS NULL',
+            [$newHash, $id, $currentHash]
+        );
+        return $statement->rowCount() > 0;
+    }
     public static function findPage(
         PdoWrapper $db,
         int $limit,
