@@ -1,12 +1,10 @@
 <?php
-
-declare(strict_types=1);
-
 namespace app\controllers;
 
 use app\models\Category;
 use app\models\Product;
 use app\utils\Csrf;
+use app\utils\ListQuery;
 use app\utils\Money;
 use flight\database\PdoWrapper;
 use Flight;
@@ -28,16 +26,25 @@ final class ProductController
 
     public function index(): void
     {
-        $total = Product::countAll($this->db);
-        $totalPages = max(1, (int) ceil($total / self::PER_PAGE));
+        $query = Flight::request()->query;
 
-        $requested = filter_var(
-            Flight::request()->query->page,
-            FILTER_VALIDATE_INT
+        // Paramètres de l'adresse : chacun est contrôlé avant d'être utilisé
+        $filters = [
+            'q' => ListQuery::text($query->q),
+            'category_id' => ListQuery::positiveInt($query->category_id),
+        ];
+
+        [$sort, $dir] = ListQuery::sort(
+            $query->sort,
+            $query->dir,
+            array_keys(Product::SORTABLE),
+            'id',
+            'asc'
         );
-        $page = (is_int($requested) && $requested > 0)
-            ? min($requested, $totalPages)
-            : 1;
+
+        $total = Product::countAll($this->db, $filters);
+        $totalPages = max(1, (int) ceil($total / self::PER_PAGE));
+        $page = ListQuery::page($query->page, $totalPages);
 
         $message = $_SESSION['flash_message'] ?? null;
         unset($_SESSION['flash_message']);
@@ -46,10 +53,23 @@ final class ProductController
             'products' => Product::findPage(
                 $this->db,
                 self::PER_PAGE,
-                ($page - 1) * self::PER_PAGE
+                ($page - 1) * self::PER_PAGE,
+                $filters,
+                $sort,
+                $dir
             ),
+            'categories' => Category::findAll($this->db),
             'role' => $_SESSION['user']['role'],
             'message' => $message,
+            // Paramètres à conserver dans les liens (tri, pagination)
+            'query' => [
+                'q' => $filters['q'],
+                'category_id' => $filters['category_id'],
+                'sort' => $sort,
+                'dir' => $dir,
+            ],
+            'defaults' => ['sort' => 'id', 'dir' => 'asc', 'page' => 1],
+            'hasFilters' => $filters['q'] !== '' || $filters['category_id'] !== null,
             'page' => $page,
             'totalPages' => $totalPages,
             'total' => $total,

@@ -1,7 +1,4 @@
 <?php
-
-declare(strict_types=1);
-
 namespace app\controllers;
 
 use app\models\Order;
@@ -9,6 +6,7 @@ use app\models\OrderLine;
 use app\models\Product;
 use app\models\User;
 use app\utils\Csrf;
+use app\utils\ListQuery;
 use flight\database\PdoWrapper;
 use Flight;
 
@@ -39,30 +37,77 @@ final class OrderController
 
         $isStaff = $this->isStaff($user);
 
-        // null = toutes les commandes, sinon seulement celles du client connecté
+        // null = toutes les commandes, sinon seulement celles du client connecté.
+        // Ce périmètre vient de la session, jamais de l'adresse.
         $scope = $isStaff ? null : (int) $user['id'];
 
-        $total = Order::countAll($this->db, $scope);
-        $totalPages = max(1, (int) ceil($total / self::PER_PAGE));
+        $query = Flight::request()->query;
 
-        $requested = filter_var(
-            Flight::request()->query->page,
-            FILTER_VALIDATE_INT
+        // Paramètres de l'adresse : chacun est contrôlé avant d'être utilisé
+        $q = ListQuery::text($query->q);
+        $status = ListQuery::oneOf($query->status, array_keys(Order::STATUS_LABELS));
+        $dateFrom = ListQuery::date($query->date_from);
+        $dateTo = ListQuery::date($query->date_to);
+
+        // Période incohérente : message d'erreur et dates ignorées pour la recherche
+        $dateError = null;
+        $effectiveFrom = $dateFrom;
+        $effectiveTo = $dateTo;
+
+        if ($dateFrom !== null && $dateTo !== null && $dateFrom > $dateTo) {
+            $dateError = 'La date de début doit être antérieure ou égale à la date de fin.';
+            $effectiveFrom = null;
+            $effectiveTo = null;
+        }
+
+        $filters = [
+            'q' => $q,
+            'status' => $status,
+            'date_from' => $effectiveFrom,
+            'date_to' => $effectiveTo,
+        ];
+
+        [$sort, $dir] = ListQuery::sort(
+            $query->sort,
+            $query->dir,
+            array_keys(Order::SORTABLE),
+            'id',
+            'desc'
         );
-        $page = (is_int($requested) && $requested > 0)
-            ? min($requested, $totalPages)
-            : 1;
+
+        $total = Order::countAll($this->db, $scope, $filters);
+        $totalPages = max(1, (int) ceil($total / self::PER_PAGE));
+        $page = ListQuery::page($query->page, $totalPages);
 
         Flight::render('orders', [
             'orders' => Order::findPage(
                 $this->db,
                 self::PER_PAGE,
                 ($page - 1) * self::PER_PAGE,
-                $scope
+                $scope,
+                $filters,
+                $sort,
+                $dir
             ),
             'isStaff' => $isStaff,
+            'statuses' => Order::STATUS_LABELS,
             'message' => $this->pullFlash('flash_message'),
             'error' => $this->pullFlash('flash_error'),
+            // Paramètres à conserver dans les liens (tri, pagination)
+            'query' => [
+                'q' => $q,
+                'status' => $status,
+                'date_from' => $dateFrom,
+                'date_to' => $dateTo,
+                'sort' => $sort,
+                'dir' => $dir,
+            ],
+            'defaults' => ['sort' => 'id', 'dir' => 'desc', 'page' => 1],
+            'hasFilters' => $q !== ''
+                || $status !== ''
+                || $effectiveFrom !== null
+                || $effectiveTo !== null,
+            'dateError' => $dateError,
             'page' => $page,
             'totalPages' => $totalPages,
             'total' => $total,
