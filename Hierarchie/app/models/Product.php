@@ -1,20 +1,44 @@
 <?php
 namespace app\models;
+
+use app\utils\ListQuery;
 use flight\database\PdoWrapper;
 
 final class Product
 {
-    // Afficher les produits avec pagination
-    public static function findPage(PdoWrapper $db, int $limit, int $offset): array
-    {
+    public const SORTABLE = [
+        'id' => 'p.id',
+        'name' => 'p.name COLLATE NOCASE',
+        'category' => 'c.name COLLATE NOCASE',
+        'price' => 'p.price_cents',
+        'stock' => 'p.stock',
+    ];
+
+    public static function findPage(
+        PdoWrapper $db,
+        int $limit,
+        int $offset,
+        array $filters = [],
+        string $sort = 'id',
+        string $dir = 'asc'
+    ): array {
+        [$where, $params] = self::buildWhere($filters);
+
+        $orderBy = self::SORTABLE[$sort] ?? self::SORTABLE['id'];
+        $direction = strtolower($dir) === 'desc' ? 'DESC' : 'ASC';
+
+        $params[] = $limit;
+        $params[] = $offset;
+
         $rows = $db->fetchAll(
             'SELECT p.id, p.name, p.price_cents, p.stock,
                     c.name AS category_name
              FROM products p
-             INNER JOIN categories c ON c.id = p.category_id
-             ORDER BY p.id ASC
+             INNER JOIN categories c ON c.id = p.category_id'
+            . $where
+            . ' ORDER BY ' . $orderBy . ' ' . $direction . ', p.id ASC
              LIMIT ? OFFSET ?',
-            [$limit, $offset]
+            $params
         );
 
         $products = [];
@@ -26,15 +50,18 @@ final class Product
         return $products;
     }
 
-    // Compter les produits
-    public static function countAll(PdoWrapper $db): int
+    public static function countAll(PdoWrapper $db, array $filters = []): int
     {
-        $result = $db->fetchField('SELECT COUNT(*) FROM products');
+        [$where, $params] = self::buildWhere($filters);
+
+        $result = $db->fetchField(
+            'SELECT COUNT(*) FROM products p' . $where,
+            $params
+        );
 
         return (int) $result;
     }
 
-    // Tous les produits (id, nom, prix) pour une liste déroulante
     public static function findAllForSelect(PdoWrapper $db): array
     {
         $rows = $db->fetchAll(
@@ -52,7 +79,6 @@ final class Product
         return $products;
     }
 
-    // Rechercher un produit par son ID
     public static function findById(PdoWrapper $db, int $id): ?array
     {
         $row = $db->fetchRow(
@@ -74,7 +100,6 @@ final class Product
         return $data;
     }
 
-    // Ajouter un produit
     public static function create(PdoWrapper $db, array $data): int
     {
         $db->runQuery(
@@ -92,7 +117,6 @@ final class Product
         return (int) $db->lastInsertId();
     }
 
-    // Modifier un produit
     public static function update(PdoWrapper $db, int $id, array $data): bool
     {
         $result = $db->runQuery(
@@ -115,5 +139,34 @@ final class Product
         }
 
         return false;
+    }
+
+    private static function buildWhere(array $filters): array
+    {
+        $conditions = [];
+        $params = [];
+
+        $q = trim((string) ($filters['q'] ?? ''));
+
+        if ($q !== '') {
+            $like = ListQuery::likePattern($q);
+
+            $conditions[] = '(p.name LIKE ?' . ListQuery::LIKE_ESCAPE
+                . ' OR p.description LIKE ?' . ListQuery::LIKE_ESCAPE . ')';
+
+            $params[] = $like;
+            $params[] = $like;
+        }
+
+        $categoryId = $filters['category_id'] ?? null;
+
+        if (is_int($categoryId) && $categoryId > 0) {
+            $conditions[] = 'p.category_id = ?';
+            $params[] = $categoryId;
+        }
+
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+
+        return [$where, $params];
     }
 }
