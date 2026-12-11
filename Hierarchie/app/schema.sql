@@ -69,3 +69,6 @@ CREATE TABLE IF NOT EXISTS order_lines (
         ON DELETE RESTRICT,
     UNIQUE (order_id, product_id)
 );
+
+CREATE INDEX IF NOT EXISTS idx_orders_created_at
+    ON orders (created_at);
