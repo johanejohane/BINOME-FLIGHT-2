@@ -12,7 +12,10 @@ $ds = DIRECTORY_SEPARATOR;
  *
  * This file is NOT tracked by git. Store sensitive credentials here.
  **********************************************/
-
+// Afficher les erreurs PHP en développement
+ini_set('display_errors', '1');
+ini_set('display_startup_errors', '1');
+ini_set('log_errors', '1');
 /**********************************************
  *         Application Environment            *
  **********************************************/

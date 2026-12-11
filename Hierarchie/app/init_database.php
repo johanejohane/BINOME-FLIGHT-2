@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 $database = new PDO('sqlite:' . __DIR__ . '/database.sqlite');
 $database->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$database->exec('PRAGMA foreign_keys = ON');
 
 $schema = file_get_contents(__DIR__ . '/schema.sql');
 if ($schema === false) {
@@ -13,12 +14,35 @@ if ($schema === false) {
 $database->exec($schema);
 
 $columns = $database->query('PRAGMA table_info(users)')->fetchAll(PDO::FETCH_COLUMN, 1);
-$expectedColumns = ['id', 'username', 'hash_password', 'email', 'role', 'jwt_token'];
-if ($columns !== $expectedColumns) {
+if (!in_array('deleted_at', $columns, true)) {
+    $database->exec('ALTER TABLE users ADD COLUMN deleted_at TEXT DEFAULT NULL');
+    $columns[] = 'deleted_at';
+}
+
+$expectedUserColumns = [
+    'id',
+    'username',
+    'hash_password',
+    'email',
+    'role',
+    'jwt_token',
+    'deleted_at'
+];
+if ($columns !== $expectedUserColumns) {
     throw new RuntimeException('La table users ne correspond pas au schéma attendu.');
 }
 
-echo 'Base SQLite initialisée et table users vérifiée.' . PHP_EOL;
+foreach (['categories', 'products', 'orders', 'order_lines'] as $table) {
+    $exists = $database->query(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '" . $table . "'"
+    )->fetchColumn();
+
+    if ((int) $exists !== 1) {
+        throw new RuntimeException('La table ' . $table . ' est absente.');
+    }
+}
+
+echo 'Base SQLite initialisée, tables users, categories, products, orders et order_lines vérifiées.' . PHP_EOL;
 
 $seed = file_get_contents(__DIR__ . '/seed.sql');
 if ($seed === false) {

@@ -1,52 +1,67 @@
-
 <?php
 
 use flight\Engine;
 use flight\database\PdoWrapper;
-use flight\debug\database\PdoQueryCapture;
 use flight\debug\tracy\TracyExtensionLoader;
 use Tracy\Debugger;
 
-$ds = DIRECTORY_SEPARATOR;
-
-/*********************************************
- *         FlightPHP Service Setup
- *********************************************/
+/** @var array $config */
+/** @var Engine $app */
 
 /*
 |--------------------------------------------------------------------------
-| Tracy Debugger
+| Configuration Tracy
 |--------------------------------------------------------------------------
 */
+// Afficher toutes les erreurs PHP
+error_reporting(E_ALL);
+
+ini_set('display_errors', '1');
+ini_set('display_startup_errors', '1');
 
 Debugger::enable();
-Debugger::$logDirectory = __DIR__ . $ds . '..' . $ds . 'log';
+
+$logDirectory = __DIR__
+    . DIRECTORY_SEPARATOR . '..'
+    . DIRECTORY_SEPARATOR . 'log';
+
+if (!is_dir($logDirectory)) {
+    mkdir($logDirectory, 0775, true);
+}
+
+Debugger::$logDirectory = $logDirectory;
+
 Debugger::$strictMode = true;
 
-if (Debugger::$showBar === true && php_sapi_name() !== 'cli') {
+if (
+    Debugger::$showBar === true
+    && PHP_SAPI !== 'cli'
+) {
     (new TracyExtensionLoader($app));
 }
 
 /*
 |--------------------------------------------------------------------------
-| Connexion à la base SQLite
+| Configuration SQLite
 |--------------------------------------------------------------------------
 */
 
-$dbPath = __DIR__
+// Chemin correct : app/database.sqlite
+$databasePath = __DIR__
     . DIRECTORY_SEPARATOR . '..'
-    . DIRECTORY_SEPARATOR . 'database'
     . DIRECTORY_SEPARATOR . 'database.sqlite';
 
-if (!is_file($dbPath)) {
+$databasePath = realpath($databasePath) ?: $databasePath;
+
+if (!is_file($databasePath)) {
     throw new RuntimeException(
-        'Base SQLite introuvable : ' . $dbPath
+        'Base SQLite introuvable : ' . $databasePath
     );
 }
 
 /*
 |--------------------------------------------------------------------------
-| Enregistrement du service DB
+| Enregistrement du service db dans FlightPHP
 |--------------------------------------------------------------------------
 */
 
@@ -54,11 +69,17 @@ $app->register(
     'db',
     PdoWrapper::class,
     [
-        'sqlite:' . $dbPath,
+        'sqlite:' . $databasePath,
         null,
         null,
         [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
         ]
-    ]
+    ],
+     // SQLite n'applique les clés étrangères que si on les active
+    // à chaque connexion.
+    static function (PdoWrapper $db): void {
+        $db->exec('PRAGMA foreign_keys = ON');
+    }
 );
