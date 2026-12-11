@@ -1,13 +1,19 @@
 <?php
 
 use app\models\Order;
+use app\utils\ListQuery;
 use app\utils\Money;
 
 /**
  * @var array<int, array{id: int|string, status: string, total_cents: int|string, created_at: string, customer_name: string, line_count: int|string}> $orders
  * @var bool $isStaff
+ * @var array<string, string> $statuses
  * @var string|null $message
  * @var string|null $error
+ * @var array{q: string, status: string, date_from: string|null, date_to: string|null, sort: string, dir: string} $query
+ * @var array<string, mixed> $defaults
+ * @var bool $hasFilters
+ * @var string|null $dateError
  * @var int $page
  * @var int $totalPages
  * @var int $total
@@ -18,6 +24,13 @@ use app\utils\Money;
 $e = static function ($value): string {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 };
+
+$path = '/orders';
+$sort = $query['sort'];
+$dir = $query['dir'];
+
+// Adresse de la liste sans filtre (le tri en cours est conservé)
+$resetUrl = ListQuery::url($path, ['sort' => $sort, 'dir' => $dir], $defaults);
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -28,6 +41,7 @@ $e = static function ($value): string {
 
     <title>Commandes</title>
     <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/list-filters.js" nonce="<?= $e(Flight::get('csp_nonce')) ?>" defer></script>
 </head>
 
 <body>
@@ -52,11 +66,86 @@ $e = static function ($value): string {
             <p role="alert">Erreur : <?= $e($error) ?></p>
         <?php endif; ?>
 
-        <p>
-            <?php if ($total === 0): ?>
+        <?php if ($total > 0 || $hasFilters || $dateError !== null): ?>
+
+            <form action="<?= $e($path) ?>" method="GET" data-live-filter>
+
+                <div>
+                    <label for="q">
+                        Rechercher (<?= $isStaff ? 'n° de commande, nom ou e-mail du client' : 'n° de commande' ?>)
+                    </label>
+                    <input
+                        type="search"
+                        id="q"
+                        name="q"
+                        maxlength="100"
+                        autocomplete="off"
+                        value="<?= $e($query['q']) ?>"
+                    >
+                </div>
+
+                <div>
+                    <label for="status">Statut</label>
+                    <select id="status" name="status">
+                        <option value="">Tous les statuts</option>
+                        <?php foreach ($statuses as $value => $label): ?>
+                            <option
+                                value="<?= $e($value) ?>"
+                                <?= $value === $query['status'] ? 'selected' : '' ?>
+                            >
+                                <?= $e($label) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="date_from">Créée à partir du</label>
+                    <input
+                        type="date"
+                        id="date_from"
+                        name="date_from"
+                        value="<?= $e($query['date_from']) ?>"
+                    >
+                </div>
+
+                <div>
+                    <label for="date_to">Créée jusqu'au (inclus)</label>
+                    <input
+                        type="date"
+                        id="date_to"
+                        name="date_to"
+                        value="<?= $e($query['date_to']) ?>"
+                        <?= $dateError !== null ? 'aria-invalid="true" aria-describedby="date_to-error"' : '' ?>
+                    >
+                    <?php if ($dateError !== null): ?>
+                        <p id="date_to-error" role="alert">Erreur : <?= $e($dateError) ?></p>
+                    <?php endif; ?>
+                </div>
+
+                <?php if ($sort !== $defaults['sort'] || $dir !== $defaults['dir']): ?>
+                    <input type="hidden" name="sort" value="<?= $e($sort) ?>">
+                    <input type="hidden" name="dir" value="<?= $e($dir) ?>">
+                <?php endif; ?>
+
+                <button type="submit">Filtrer</button>
+
+                <?php if ($hasFilters || $query['date_from'] !== null || $query['date_to'] !== null): ?>
+                    <a href="<?= $e($resetUrl) ?>">Effacer les filtres</a>
+                <?php endif; ?>
+
+            </form>
+
+        <?php endif; ?>
+
+        <p aria-live="polite">
+            <?php if ($total === 0 && ($hasFilters || $dateError !== null)): ?>
+                Aucune commande ne correspond à votre recherche.
+                Modifiez les critères ou <a href="<?= $e($resetUrl) ?>">effacez les filtres</a>.
+            <?php elseif ($total === 0): ?>
                 Aucune commande pour le moment. Cliquez sur « Créer une commande » pour commencer.
             <?php else: ?>
-                Affichage de <?= $first ?> à <?= $last ?> sur <?= $total ?> commandes.
+                Affichage de <?= $first ?> à <?= $last ?> sur <?= $total ?> commandes<?= $hasFilters ? ' correspondant à votre recherche' : '' ?>.
             <?php endif; ?>
         </p>
 
@@ -66,14 +155,14 @@ $e = static function ($value): string {
 
                 <thead>
                     <tr>
-                        <th>N°</th>
+                        <?= ListQuery::sortHeader('N°', 'id', $path, $query, $defaults, $sort, $dir) ?>
                         <?php if ($isStaff): ?>
-                            <th>Client</th>
+                            <?= ListQuery::sortHeader('Client', 'customer', $path, $query, $defaults, $sort, $dir) ?>
                         <?php endif; ?>
-                        <th>Statut</th>
-                        <th>Lignes</th>
-                        <th>Total</th>
-                        <th>Créée le</th>
+                        <?= ListQuery::sortHeader('Statut', 'status', $path, $query, $defaults, $sort, $dir) ?>
+                        <?= ListQuery::sortHeader('Lignes', 'lines', $path, $query, $defaults, $sort, $dir) ?>
+                        <?= ListQuery::sortHeader('Total', 'total', $path, $query, $defaults, $sort, $dir) ?>
+                        <?= ListQuery::sortHeader('Créée le', 'date', $path, $query, $defaults, $sort, $dir) ?>
                         <th>Actions</th>
                     </tr>
                 </thead>
@@ -105,13 +194,13 @@ $e = static function ($value): string {
             <nav aria-label="Pagination">
 
                 <?php if ($page > 1): ?>
-                    <a href="/orders?page=<?= $page - 1 ?>">Précédent</a>
+                    <a href="<?= $e(ListQuery::url($path, array_merge($query, ['page' => $page - 1]), $defaults)) ?>">Précédent</a>
                 <?php endif; ?>
 
                 <span>Page <?= $page ?> / <?= $totalPages ?></span>
 
                 <?php if ($page < $totalPages): ?>
-                    <a href="/orders?page=<?= $page + 1 ?>">Suivant</a>
+                    <a href="<?= $e(ListQuery::url($path, array_merge($query, ['page' => $page + 1]), $defaults)) ?>">Suivant</a>
                 <?php endif; ?>
 
             </nav>
