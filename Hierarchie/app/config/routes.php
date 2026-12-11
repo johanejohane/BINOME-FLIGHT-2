@@ -6,7 +6,7 @@ use app\controllers\AuthController;
 use app\controllers\OrderController;
 use app\controllers\ProductController;
 use app\middlewares\AuthUser;
-use app\middlewares\RequireRole;
+use app\middlewares\Role;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\Engine;
 use flight\net\Router;
@@ -79,6 +79,21 @@ $router->group(
             [$authController, 'home']
         )->addMiddleware(AuthUser::class);
 
+        $router->get(
+            '/profile',
+            [$authController, 'showProfile']
+        )->addMiddleware(AuthUser::class);
+
+        $router->post(
+            '/profile',
+            [$authController, 'updateProfile']
+        )->addMiddleware(AuthUser::class);
+
+        $router->post(
+            '/profile/password',
+            [$authController, 'changePassword']
+        )->addMiddleware(AuthUser::class);
+
         $router->post(
             '/logout',
             [$authController, 'logout']
@@ -95,7 +110,18 @@ $router->group(
             [$authController, 'users']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
+                $app,
+                ['manager', 'admin']
+            )
+        ]);
+
+        $router->post(
+            '/users/delete',
+            [$authController, 'deleteUser']
+        )->addMiddleware([
+            AuthUser::class,
+            new Role(
                 $app,
                 ['manager', 'admin']
             )
@@ -112,7 +138,7 @@ $router->group(
             [$authController, 'showCreateUser']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
                 $app,
                 ['admin']
             )
@@ -123,7 +149,7 @@ $router->group(
             [$authController, 'createUser']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
                 $app,
                 ['admin']
             )
@@ -134,7 +160,29 @@ $router->group(
             [$authController, 'promoteUser']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
+                $app,
+                ['admin']
+            )
+        ]);
+
+        $router->post(
+            '/users/restore',
+            [$authController, 'restoreUser']
+        )->addMiddleware([
+            AuthUser::class,
+            new Role(
+                $app,
+                ['admin']
+            )
+        ]);
+
+        $router->post(
+            '/users/delete-permanently',
+            [$authController, 'deletePermanentlyUser']
+        )->addMiddleware([
+            AuthUser::class,
+            new Role(
                 $app,
                 ['admin']
             )
@@ -163,7 +211,7 @@ $router->group(
             [$productController, 'showCreate']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
                 $app,
                 ['manager', 'admin']
             )
@@ -174,7 +222,7 @@ $router->group(
             [$productController, 'create']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
                 $app,
                 ['manager', 'admin']
             )
@@ -185,7 +233,7 @@ $router->group(
             [$productController, 'showEdit']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
                 $app,
                 ['manager', 'admin']
             )
@@ -196,7 +244,7 @@ $router->group(
             [$productController, 'update']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
                 $app,
                 ['manager', 'admin']
             )
