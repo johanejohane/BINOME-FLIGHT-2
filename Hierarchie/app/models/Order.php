@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\models;
 
+use app\utils\ListQuery;
 use flight\database\PdoWrapper;
 
 final class Order
@@ -15,7 +16,8 @@ final class Order
         'delivered' => 'Livrée',
         'cancelled' => 'Annulée',
     ];
-   // Changements de statut permis : statut actuel => statuts suivants.
+
+    // Changements de statut permis : statut actuel => statuts suivants.
     // « delivered » et « cancelled » sont des statuts finaux.
     private const TRANSITIONS = [
         'draft' => ['validated', 'cancelled'],
@@ -24,56 +26,88 @@ final class Order
         'cancelled' => [],
     ];
 
+    // Colonnes triables : clé de l'adresse => expression SQL.
+    // Seules ces expressions écrites ici arrivent dans ORDER BY : jamais du texte venu de l'adresse.
+    public const SORTABLE = [
+        'id' => 'o.id',
+        'customer' => 'u.username COLLATE NOCASE',
+        'status' => 'o.status',
+        'lines' => 'line_count',
+        'total' => 'o.total_cents',
+        'date' => 'o.created_at',
+    ];
+
     // Texte à afficher pour un statut (le texte, pas seulement une couleur).
     public static function label(string $status): string
     {
         return self::STATUS_LABELS[$status] ?? $status;
     }
+
     // Vérifier qu'un changement de statut est permis
     public static function canTransition(string $from, string $to): bool
     {
         return in_array($to, self::TRANSITIONS[$from] ?? [], true);
     }
 
-    // Compter les commandes (null = toutes, sinon celles d'un client)
-    public static function countAll(PdoWrapper $db, ?int $userId): int
-    {
-        if ($userId === null) {
-            return (int) $db->fetchField('SELECT COUNT(*) FROM orders');
-        }
+    /**
+     * Compter les commandes correspondant aux filtres.
+     *
+     * @param int|null            $userId  null = toutes les commandes, sinon celles d'un client
+     * @param array<string,mixed> $filters q, status, date_from, date_to
+     */
+    public static function countAll(
+        PdoWrapper $db,
+        ?int $userId,
+        array $filters = []
+    ): int {
+        [$where, $params] = self::buildWhere($userId, $filters);
 
         return (int) $db->fetchField(
-            'SELECT COUNT(*) FROM orders WHERE user_id = ?',
-            [$userId]
+            'SELECT COUNT(*)
+             FROM orders o
+             INNER JOIN users u ON u.id = o.user_id'
+            . $where,
+            $params
         );
     }
 
-    // Afficher les commandes avec pagination (null = toutes, sinon celles d'un client)
+    /**
+     * Afficher une page de commandes filtrées et triées.
+     *
+     * @param array<string,mixed> $filters q, status, date_from, date_to
+     */
     public static function findPage(
         PdoWrapper $db,
         int $limit,
         int $offset,
-        ?int $userId
+        ?int $userId,
+        array $filters = [],
+        string $sort = 'id',
+        string $dir = 'desc'
     ): array {
-        $sql = 'SELECT o.id, o.status, o.total_cents, o.created_at,
-                       u.username AS customer_name,
-                       (SELECT COUNT(*)
-                        FROM order_lines l
-                        WHERE l.order_id = o.id) AS line_count
-                FROM orders o
-                INNER JOIN users u ON u.id = o.user_id';
-        $params = [];
+        [$where, $params] = self::buildWhere($userId, $filters);
 
-        if ($userId !== null) {
-            $sql .= ' WHERE o.user_id = ?';
-            $params[] = $userId;
-        }
+        // Colonne issue de la liste blanche, sens limité à ASC ou DESC.
+        $orderBy = self::SORTABLE[$sort] ?? self::SORTABLE['id'];
+        $direction = strtolower($dir) === 'asc' ? 'ASC' : 'DESC';
 
-        $sql .= ' ORDER BY o.id DESC LIMIT ? OFFSET ?';
         $params[] = $limit;
         $params[] = $offset;
 
-        $rows = $db->fetchAll($sql, $params);
+        $rows = $db->fetchAll(
+            'SELECT o.id, o.status, o.total_cents, o.created_at,
+                    u.username AS customer_name,
+                    (SELECT COUNT(*)
+                     FROM order_lines l
+                     WHERE l.order_id = o.id) AS line_count
+             FROM orders o
+             INNER JOIN users u ON u.id = o.user_id'
+            . $where
+            // o.id en dernier critère : l'ordre reste stable d'une page à l'autre
+            . ' ORDER BY ' . $orderBy . ' ' . $direction . ', o.id ASC
+             LIMIT ? OFFSET ?',
+            $params
+        );
 
         $orders = [];
 
@@ -99,9 +133,11 @@ final class Order
         );
 
         $data = $row->getData();
+
         if ($data === []) {
             return null;
         }
+
         return $data;
     }
 
@@ -153,5 +189,71 @@ final class Order
         );
 
         return $result->rowCount() > 0;
+    }
+
+    /**
+     * Construit la clause WHERE. Les valeurs sont toujours passées en paramètres (?),
+     * jamais collées dans le texte SQL.
+     *
+     * @param  array<string,mixed> $filters
+     * @return array{0: string, 1: array<int,mixed>}
+     */
+    private static function buildWhere(?int $userId, array $filters): array
+    {
+        $conditions = [];
+        $params = [];
+
+        // Un utilisateur simple ne voit que ses commandes
+        if ($userId !== null) {
+            $conditions[] = 'o.user_id = ?';
+            $params[] = $userId;
+        }
+
+        // Statut
+        $status = $filters['status'] ?? '';
+        if (is_string($status) && isset(self::STATUS_LABELS[$status])) {
+            $conditions[] = 'o.status = ?';
+            $params[] = $status;
+        }
+
+        // Dates (création) : du jour 00:00 inclus jusqu'au lendemain 00:00 exclu
+        $from = ListQuery::date($filters['date_from'] ?? null);
+        if ($from !== null) {
+            $conditions[] = 'o.created_at >= ?';
+            $params[] = $from . ' 00:00:00';
+        }
+
+        $to = ListQuery::date($filters['date_to'] ?? null);
+        if ($to !== null) {
+            $conditions[] = 'o.created_at < ?';
+            $params[] = ListQuery::nextDay($to) . ' 00:00:00';
+        }
+
+        // Recherche : numéro de commande ; pour un gestionnaire aussi nom ou email du client
+        $q = trim((string) ($filters['q'] ?? ''));
+        if ($q !== '') {
+            $parts = [];
+
+            $number = ltrim($q, '#');
+            if (preg_match('/\A\d{1,9}\z/', $number) === 1) {
+                $parts[] = 'o.id = ?';
+                $params[] = (int) $number;
+            }
+
+            if ($userId === null) {
+                $like = ListQuery::likePattern($q);
+                $parts[] = 'u.username LIKE ?' . ListQuery::LIKE_ESCAPE;
+                $params[] = $like;
+                $parts[] = 'u.email LIKE ?' . ListQuery::LIKE_ESCAPE;
+                $params[] = $like;
+            }
+
+            // Aucun critère possible (ex. texte cherché par un utilisateur simple) : aucun résultat
+            $conditions[] = $parts === [] ? '0 = 1' : '(' . implode(' OR ', $parts) . ')';
+        }
+
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+
+        return [$where, $params];
     }
 }
