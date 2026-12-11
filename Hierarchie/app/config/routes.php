@@ -333,7 +333,7 @@ $router->group(
             [$orderController, 'deliver']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
                 $app,
                 ['manager', 'admin']
             )
@@ -344,7 +344,7 @@ $router->group(
             [$orderController, 'cancel']
         )->addMiddleware([
             AuthUser::class,
-            new RequireRole(
+            new Role(
                 $app,
                 ['manager', 'admin']
             )

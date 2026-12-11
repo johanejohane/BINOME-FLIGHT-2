@@ -1,10 +1,6 @@
 <?php
-
-declare(strict_types=1);
-
 namespace app\middlewares;
-
-use flight\database\SimplePdo;
+use flight\database\PdoWrapper;
 use flight\Engine;
 
 final class AuthUser
@@ -31,7 +27,7 @@ final class AuthUser
         }
 
         $db = $this->app->db();
-        if (!$db instanceof SimplePdo) {
+        if (!$db instanceof PdoWrapper) {
             $this->app->halt(500, 'Service de base de données indisponible.');
             return;
         }

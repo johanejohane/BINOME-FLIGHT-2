@@ -3,15 +3,15 @@
 namespace app\controllers;
 
 use app\models\User;
-use flight\database\SimplePdo;
+use flight\database\PdoWrapper;
 use Flight;
 use PDOException;
 use RuntimeException;
 
 final class AuthController
 {
-    private SimplePdo $db;
-    public function __construct(SimplePdo $db)
+    private PdoWrapper $db;
+    public function __construct(PdoWrapper $db)
     {
         $this->db = $db;
     }

@@ -1,10 +1,7 @@
 <?php
-
-declare(strict_types=1);
-
 namespace app\middlewares;
 
-use flight\database\SimplePdo;
+use flight\database\PdoWrapper;
 use flight\Engine;
 
 final class Role
@@ -22,7 +19,7 @@ final class Role
         if (
             (!is_int($userId) && !is_string($userId))
             || filter_var($userId, FILTER_VALIDATE_INT) === false
-            || !$db instanceof SimplePdo
+            || !$db instanceof PdoWrapper
         ) {
             $this->app->halt(403, 'Accès interdit.');
             return;
