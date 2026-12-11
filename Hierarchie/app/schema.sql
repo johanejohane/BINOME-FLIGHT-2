@@ -5,7 +5,8 @@ CREATE TABLE IF NOT EXISTS users (
     email TEXT NOT NULL UNIQUE,
     role TEXT NOT NULL DEFAULT 'user'
         CHECK (role IN ('user', 'manager', 'admin')),
-    jwt_token TEXT NOT NULL DEFAULT ''
+    jwt_token TEXT NOT NULL DEFAULT '',
+    deleted_at TEXT DEFAULT NULL
 );
 
 CREATE TABLE IF NOT EXISTS categories (

@@ -1,7 +1,7 @@
 <?php
 
 use flight\Engine;
-use flight\database\PdoWrapper;
+use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
 use Tracy\Debugger;
 
@@ -67,7 +67,7 @@ if (!is_file($databasePath)) {
 
 $app->register(
     'db',
-    PdoWrapper::class,
+    SimplePdo::class,
     [
         'sqlite:' . $databasePath,
         null,
@@ -79,7 +79,7 @@ $app->register(
     ],
      // SQLite n'applique les clés étrangères que si on les active
     // à chaque connexion.
-    static function (PdoWrapper $db): void {
+    static function (SimplePdo $db): void {
         $db->exec('PRAGMA foreign_keys = ON');
     }
 );

@@ -1,6 +1,7 @@
 <?php
+
 /**
- * @var array<int, array{id: int|string, username: string, email: string, role: string}> $users
+ * @var array<int, array{id: int|string, username: string, email: string, role: string, deleted_at: string|null}> $users
  * @var string $role
  * @var string|null $message
  * @var string $csrfToken
@@ -19,7 +20,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Gestion des utilisateurs</title>
-       <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/style.css">
 </head>
 
 <body>
@@ -78,7 +79,10 @@
                     <th>Email</th>
                     <th>Rôle</th>
 
-                    <?php if ($role === 'admin'): ?>
+                    <?php if (in_array($role, ['manager', 'admin'], true)): ?>
+                        <?php if ($role === 'admin'): ?>
+                        <th>État</th>
+                        <?php endif; ?>
                         <th>Actions</th>
                     <?php endif; ?>
 
@@ -121,13 +125,53 @@
                         </td>
 
                         <?php if ($role === 'admin'): ?>
+                            <td>
+                                <?php if ($user['deleted_at'] === null): ?>
+                                    Actif
+                                <?php else: ?>
+                                    Supprimé le
+                                    <?= htmlspecialchars(
+                                        $user['deleted_at'],
+                                        ENT_QUOTES,
+                                        'UTF-8'
+                                    ) ?>
+                                <?php endif; ?>
+                            </td>
+                        <?php endif; ?>
+
+                        <?php if ($role === 'admin'): ?>
 
                             <td>
 
-                                <?php if (
-                                    $user['role'] === 'user'
-                                    || $user['role'] === 'manager'
-                                ): ?>
+                                <?php if ($user['deleted_at'] !== null): ?>
+                                    <form action="/users/restore" method="POST">
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                        <input
+                                            type="hidden"
+                                            name="user_id"
+                                            value="<?= (int) $user['id'] ?>">
+                                        <button type="submit">Réactiver</button>
+                                    </form>
+
+                                    <form
+                                        action="/users/delete-permanently"
+                                        method="POST"
+                                        onsubmit="return confirm('Supprimer définitivement cet utilisateur ?');">
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                        <input
+                                            type="hidden"
+                                            name="user_id"
+                                            value="<?= (int) $user['id'] ?>">
+                                        <button type="submit">Supprimer définitivement</button>
+                                    </form>
+
+                                <?php elseif ($user['role'] === 'user'): ?>
 
                                     <?php
                                     $targetRole = $user['role'] === 'user'
@@ -137,30 +181,26 @@
 
                                     <form
                                         action="/users/promote"
-                                        method="POST"
-                                    >
+                                        method="POST">
 
                                         <input
                                             type="hidden"
                                             name="csrf_token"
                                             value="<?= htmlspecialchars(
-                                                $csrfToken,
-                                                ENT_QUOTES,
-                                                'UTF-8'
-                                            ) ?>"
-                                        >
+                                                        $csrfToken,
+                                                        ENT_QUOTES,
+                                                        'UTF-8'
+                                                    ) ?>">
 
                                         <input
                                             type="hidden"
                                             name="user_id"
-                                            value="<?= (int) $user['id'] ?>"
-                                        >
+                                            value="<?= (int) $user['id'] ?>">
 
                                         <input
                                             type="hidden"
                                             name="target_role"
-                                            value="<?= $targetRole ?>"
-                                        >
+                                            value="<?= $targetRole ?>">
 
                                         <button type="submit">
 
@@ -171,14 +211,59 @@
 
                                     </form>
 
+                                    <form action="/users/delete" method="POST">
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                        <input
+                                            type="hidden"
+                                            name="user_id"
+                                            value="<?= (int) $user['id'] ?>">
+                                        <button type="submit">Supprimer</button>
+                                    </form>
+
+                                <?php elseif ($user['role'] === 'manager'): ?>
+                                    <form action="/users/promote" method="POST">
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                        <input
+                                            type="hidden"
+                                            name="user_id"
+                                            value="<?= (int) $user['id'] ?>">
+                                        <input
+                                            type="hidden"
+                                            name="target_role"
+                                            value="admin">
+                                        <button type="submit">Promouvoir en admin</button>
+                                    </form>
+
                                 <?php else: ?>
-
                                     Aucun changement possible.
-
                                 <?php endif; ?>
 
                             </td>
 
+                        <?php elseif ($role === 'manager'): ?>
+                            <td>
+                                <?php if ($user['role'] === 'user'): ?>
+                                    <form action="/users/delete" method="POST">
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                        <input
+                                            type="hidden"
+                                            name="user_id"
+                                            value="<?= (int) $user['id'] ?>">
+                                        <button type="submit">Supprimer</button>
+                                    </form>
+                                <?php else: ?>
+                                    Aucune action possible.
+                                <?php endif; ?>
+                            </td>
                         <?php endif; ?>
 
                     </tr>
