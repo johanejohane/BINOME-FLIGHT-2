@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use app\controllers\AuthController;
+use app\controllers\DashboardController;
 use app\controllers\OrderController;
 use app\controllers\ProductController;
 use app\middlewares\AuthUser;
@@ -32,6 +33,10 @@ $orderController = new OrderController(
     $app->db()
 );
 
+$dashboardController = new DashboardController(
+    $app->db()
+);
+
 /*
 |--------------------------------------------------------------------------
 | Routes publiques
@@ -44,7 +49,8 @@ $router->group(
         $app,
         $authController,
         $productController,
-        $orderController
+        $orderController,
+        $dashboardController
     ): void {
 
         /*
@@ -259,6 +265,18 @@ $router->group(
         $router->get(
             '/products/@id:[0-9]+',
             [$productController, 'show']
+        )->addMiddleware(AuthUser::class);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Tableau de bord : tout utilisateur connecté
+        | (un utilisateur simple ne voit que les chiffres de ses commandes)
+        |--------------------------------------------------------------------------
+        */
+
+        $router->get(
+            '/dashboard',
+            [$dashboardController, 'index']
         )->addMiddleware(AuthUser::class);
 
         /*

@@ -61,6 +61,12 @@
             </a>
         </p>
 
+        <p>
+            <a href="/dashboard">
+                Tableau de bord
+            </a>
+        </p>
+
         <?php if (
             in_array(
                 $role,

@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 namespace app\controllers;
 
 use app\models\Order;
@@ -89,6 +92,8 @@ final class OrderController
                 $sort,
                 $dir
             ),
+            // Montant cumulé de TOUTES les commandes filtrées (pas seulement de la page)
+            'sum' => Order::sumTotal($this->db, $scope, $filters),
             'isStaff' => $isStaff,
             'statuses' => Order::STATUS_LABELS,
             'message' => $this->pullFlash('flash_message'),
@@ -222,15 +227,18 @@ final class OrderController
             'product_id' => $this->postString('product_id'),
             'quantity' => $this->postString('quantity'),
         ];
+
         $errors = [];
         $product = null;
         $quantity = $this->parseQuantity($form['quantity']);
 
         // Produit : doit exister en base
         $productId = filter_var($form['product_id'], FILTER_VALIDATE_INT);
+
         if (is_int($productId) && $productId > 0) {
             $product = Product::findById($this->db, $productId);
         }
+
         if ($product === null) {
             $errors['product_id'] = 'Veuillez choisir un produit valide.';
         }
@@ -249,7 +257,10 @@ final class OrderController
                 $orderId,
                 (int) $product['id']
             );
-            $alreadyOrdered = $existing === null ? 0 : (int) $existing['quantity'];
+
+            $alreadyOrdered = $existing === null
+                ? 0
+                : (int) $existing['quantity'];
 
             if ($alreadyOrdered + $quantity > OrderLine::MAX_QUANTITY) {
                 $errors['quantity'] = 'Ce produit est déjà commandé en '
@@ -306,11 +317,17 @@ final class OrderController
         if ($quantity === null) {
             $_SESSION['flash_error'] = 'Quantité invalide : saisissez un nombre entier entre 1 et '
                 . OrderLine::MAX_QUANTITY . '. Pour retirer le produit, utilisez « Retirer ».';
+
             Flight::redirect('/orders/' . $orderId);
             return;
         }
 
-        OrderLine::updateQuantity($this->db, $orderId, (int) $lineId, $quantity);
+        OrderLine::updateQuantity(
+            $this->db,
+            $orderId,
+            (int) $lineId,
+            $quantity
+        );
 
         $_SESSION['flash_message'] = 'Quantité mise à jour.';
         Flight::redirect('/orders/' . $orderId);
@@ -370,8 +387,11 @@ final class OrderController
      | Outils privés
      ------------------------------------------------------------------ */
 
-    private function transition(string $id, string $to, string $successMessage): void
-    {
+    private function transition(
+        string $id,
+        string $to,
+        string $successMessage
+    ): void {
         if (!Csrf::verify(Flight::request()->data->csrf_token)) {
             Flight::halt(403, 'Requête invalide.');
             return;
@@ -396,6 +416,7 @@ final class OrderController
         if (!Order::canTransition($from, $to)) {
             $_SESSION['flash_error'] = 'Changement de statut impossible : la commande est '
                 . Order::label($from) . '.';
+
             Flight::redirect('/orders/' . $orderId);
             return;
         }
@@ -406,6 +427,7 @@ final class OrderController
         ) {
             $_SESSION['flash_error'] =
                 'Impossible de valider une commande vide : ajoutez au moins un produit.';
+
             Flight::redirect('/orders/' . $orderId);
             return;
         }
@@ -413,6 +435,7 @@ final class OrderController
         if (!Order::changeStatus($this->db, $orderId, $from, $to)) {
             $_SESSION['flash_error'] =
                 'La commande a été modifiée entre-temps. Vérifiez son statut et réessayez.';
+
             Flight::redirect('/orders/' . $orderId);
             return;
         }
@@ -452,7 +475,7 @@ final class OrderController
      * 404 si elle n'existe pas, 403 si elle appartient à un autre client
      * (sauf pour un manager ou un admin).
      *
-     * @return array{0: array<string,mixed>, 1: bool}|null  [commande, estGestionnaire]
+     * @return array{0: array<string,mixed>, 1: bool}|null [commande, estGestionnaire]
      */
     private function authorize(string $id): ?array
     {
@@ -488,6 +511,7 @@ final class OrderController
 
         $_SESSION['flash_error'] = 'Cette commande n’est plus modifiable (statut : '
             . Order::label((string) $order['status']) . ').';
+
         Flight::redirect('/orders/' . (int) $order['id']);
 
         return false;
@@ -528,14 +552,19 @@ final class OrderController
      * @param array<string,string> $form
      * @param array<string,string> $errors
      */
-    private function renderCreateForm(array $user, array $form, array $errors): void
-    {
+    private function renderCreateForm(
+        array $user,
+        array $form,
+        array $errors
+    ): void {
         $isStaff = $this->isStaff($user);
 
         Flight::render('order-form', [
             'isStaff' => $isStaff,
             'currentUsername' => (string) $user['username'],
-            'customers' => $isStaff ? User::findAllForSelect($this->db) : [],
+            'customers' => $isStaff
+                ? User::findAllForSelect($this->db)
+                : [],
             'form' => $form,
             'errors' => $errors,
             'csrfToken' => Csrf::token(),
@@ -543,7 +572,7 @@ final class OrderController
     }
 
     /**
-     * @param array<string,mixed>  $order
+     * @param array<string,mixed> $order
      * @param array<string,string> $form
      * @param array<string,string> $errors
      */
@@ -555,7 +584,10 @@ final class OrderController
     ): void {
         Flight::render('order-detail', [
             'order' => $order,
-            'lines' => OrderLine::findByOrder($this->db, (int) $order['id']),
+            'lines' => OrderLine::findByOrder(
+                $this->db,
+                (int) $order['id']
+            ),
             'products' => Product::findAllForSelect($this->db),
             'isStaff' => $isStaff,
             'canEdit' => $order['status'] === 'draft',

@@ -23,6 +23,19 @@ final class Order
         'cancelled' => [],
     ];
 
+    // Statuts comptés dans le chiffre d'affaires : une commande brouillon n'est pas
+    // encore une vente, une commande annulée n'en est plus une.
+    public const REVENUE_STATUSES = ['validated', 'delivered'];
+
+    // Regroupement des commandes pour le graphique : granularité => expression SQL.
+    // Seules ces expressions écrites ici arrivent dans la requête.
+    private const BUCKETS = [
+        'day' => "date(o.created_at)",
+        // lundi de la semaine : « weekday 0 » avance au dimanche, puis on recule de 6 jours
+        'week' => "date(o.created_at, 'weekday 0', '-6 days')",
+        'month' => "strftime('%Y-%m', o.created_at)",
+    ];
+
     // Colonnes triables : clé de l'adresse => expression SQL.
     // Seules ces expressions écrites ici arrivent dans ORDER BY : jamais du texte venu de l'adresse.
     public const SORTABLE = [
@@ -113,6 +126,118 @@ final class Order
         }
 
         return $orders;
+    }
+
+    /**
+     * Somme des totaux des commandes correspondant aux filtres (en centimes).
+     * Mêmes filtres que countAll et findPage : le montant affiché sous une liste
+     * et celui du tableau de bord se calculent donc avec le même WHERE.
+     *
+     * @param array<string,mixed> $filters
+     */
+    public static function sumTotal(
+        PdoWrapper $db,
+        ?int $userId,
+        array $filters = []
+    ): int {
+        [$where, $params] = self::buildWhere($userId, $filters);
+
+        return (int) $db->fetchField(
+            'SELECT COALESCE(SUM(o.total_cents), 0)
+             FROM orders o
+             INNER JOIN users u ON u.id = o.user_id'
+            . $where,
+            $params
+        );
+    }
+
+    /**
+     * Nombre et montant des commandes pour chaque statut (requête principale du tableau de bord).
+     *
+     * @param  array<string,mixed> $filters  date_from, date_to (le filtre de statut n'a pas de sens ici)
+     * @return array<string, array{orders: int, total_cents: int}>  une entrée par statut, 0 si aucune commande
+     */
+    public static function summaryByStatus(
+        PdoWrapper $db,
+        ?int $userId,
+        array $filters = []
+    ): array {
+        unset($filters['status'], $filters['statuses']);
+
+        [$where, $params] = self::buildWhere($userId, $filters);
+
+        $rows = $db->fetchAll(
+            'SELECT o.status,
+                    COUNT(*) AS order_count,
+                    COALESCE(SUM(o.total_cents), 0) AS total_cents
+             FROM orders o
+             INNER JOIN users u ON u.id = o.user_id'
+            . $where
+            . ' GROUP BY o.status',
+            $params
+        );
+
+        $summary = [];
+
+        foreach (array_keys(self::STATUS_LABELS) as $status) {
+            $summary[$status] = ['orders' => 0, 'total_cents' => 0];
+        }
+
+        foreach ($rows as $row) {
+            $data = $row->getData();
+            $summary[(string) $data['status']] = [
+                'orders' => (int) $data['order_count'],
+                'total_cents' => (int) $data['total_cents'],
+            ];
+        }
+
+        return $summary;
+    }
+
+    /**
+     * Chiffre d'affaires regroupé par jour, semaine ou mois (commandes validées et livrées).
+     * Ne renvoie que les périodes qui ont des commandes : le contrôleur ajoute les périodes à zéro.
+     *
+     * @param  string $granularity 'day', 'week' ou 'month'
+     * @return array<string, array{orders: int, revenue_cents: int}>  clé de période => valeurs
+     */
+    public static function revenueSeries(
+        PdoWrapper $db,
+        ?int $userId,
+        string $dateFrom,
+        string $dateTo,
+        string $granularity
+    ): array {
+        $bucket = self::BUCKETS[$granularity] ?? self::BUCKETS['day'];
+
+        [$where, $params] = self::buildWhere($userId, [
+            'statuses' => self::REVENUE_STATUSES,
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+        ]);
+
+        $rows = $db->fetchAll(
+            'SELECT ' . $bucket . ' AS bucket,
+                    COUNT(*) AS order_count,
+                    COALESCE(SUM(o.total_cents), 0) AS revenue_cents
+             FROM orders o
+             INNER JOIN users u ON u.id = o.user_id'
+            . $where
+            . ' GROUP BY bucket ORDER BY bucket ASC',
+            $params
+        );
+
+        $series = [];
+
+        foreach ($rows as $row) {
+            $data = $row->getData();
+            $series[(string) $data['bucket']] = [
+                'orders' => (int) $data['order_count'],
+                'revenue_cents' => (int) $data['revenue_cents'],
+            ];
+        }
+
+        return $series;
     }
 
     // Rechercher une commande par son ID (avec son client)
@@ -211,6 +336,23 @@ final class Order
         if (is_string($status) && isset(self::STATUS_LABELS[$status])) {
             $conditions[] = 'o.status = ?';
             $params[] = $status;
+        }
+
+        // Plusieurs statuts à la fois (utilisé par le tableau de bord)
+        $statuses = $filters['statuses'] ?? null;
+        if (is_array($statuses)) {
+            $valid = [];
+            foreach ($statuses as $candidate) {
+                if (is_string($candidate) && isset(self::STATUS_LABELS[$candidate])) {
+                    $valid[] = $candidate;
+                }
+            }
+            if ($valid !== []) {
+                $conditions[] = 'o.status IN (' . implode(', ', array_fill(0, count($valid), '?')) . ')';
+                foreach ($valid as $candidate) {
+                    $params[] = $candidate;
+                }
+            }
         }
 
         // Dates (création) : du jour 00:00 inclus jusqu'au lendemain 00:00 exclu
