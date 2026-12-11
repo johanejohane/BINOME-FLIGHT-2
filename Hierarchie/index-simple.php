@@ -1,7 +1,8 @@
 <?php
 
 use flight\database\PdoWrapper;
-
+use Flight;
+$app = Flight::app();
 /*
  * FlightPHP Framework
  * @copyright   Copyright (c) 2024, Mike Cao <mike@mikecao.com>, n0nag0n <n0nag0n@sky-9.com>
