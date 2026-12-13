@@ -6,6 +6,7 @@ namespace app\controllers;
 
 use app\models\Order;
 use app\models\User;
+use app\utils\ErrorPage;
 use app\utils\LineChart;
 use app\utils\ListQuery;
 use app\utils\Money;
@@ -41,7 +42,7 @@ final class DashboardController
         $user = User::findById($this->db, (int) ($_SESSION['user']['id'] ?? 0));
 
         if ($user === null) {
-            Flight::halt(403, 'Accès interdit.');
+            ErrorPage::halt(403, 'Accès interdit.');
             return;
         }
 

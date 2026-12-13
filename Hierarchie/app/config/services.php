@@ -13,13 +13,17 @@ use Tracy\Debugger;
 | Configuration Tracy
 |--------------------------------------------------------------------------
 */
-// Afficher toutes les erreurs PHP
+// Mode développement UNIQUEMENT si la variable d'environnement APP_DEBUG vaut 1
+// (ex. : APP_DEBUG=1 php -S localhost:8000 -t public). Sinon, mode production :
+// aucune trace technique n'est affichée à l'utilisateur, l'erreur est écrite dans app/log/.
+$debug = getenv('APP_DEBUG') === '1';
+
+// Toutes les erreurs PHP sont détectées, mais affichées seulement en mode développement
 error_reporting(E_ALL);
 
-ini_set('display_errors', '1');
-ini_set('display_startup_errors', '1');
+ini_set('display_errors', $debug ? '1' : '0');
 
-Debugger::enable();
+ini_set('display_startup_errors', $debug ? '1' : '0');
 
 $logDirectory = __DIR__
     . DIRECTORY_SEPARATOR . '..'
@@ -29,9 +33,18 @@ if (!is_dir($logDirectory)) {
     mkdir($logDirectory, 0775, true);
 }
 
+// Tracy : premier paramètre true = production, false = développement
+Debugger::enable(!$debug, $logDirectory);
+
 Debugger::$logDirectory = $logDirectory;
 
-Debugger::$strictMode = true;
+// Page simple (sans détail technique) affichée en production lors d'une erreur inattendue
+Debugger::$errorTemplate = __DIR__
+    . DIRECTORY_SEPARATOR . '..'
+    . DIRECTORY_SEPARATOR . 'views'
+    . DIRECTORY_SEPARATOR . 'error-500.php';
+
+Debugger::$strictMode = $debug;
 
 if (
     Debugger::$showBar === true

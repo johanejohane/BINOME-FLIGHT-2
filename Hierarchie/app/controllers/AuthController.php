@@ -3,6 +3,8 @@
 namespace app\controllers;
 
 use app\models\User;
+use app\utils\ErrorPage;
+use app\utils\ListContext;
 use flight\database\PdoWrapper;
 use Flight;
 use PDOException;
@@ -24,6 +26,10 @@ final class AuthController
         $this->ensureCsrfToken();
         Flight::render('login', [
             'error' => null,
+            // Message fixe affiché après une déconnexion (jamais de texte venant de l'adresse)
+            'message' => Flight::request()->query->logged_out === '1'
+                ? 'Vous avez été déconnecté.'
+                : null,
             'csrfToken' => $_SESSION['csrf_token']
         ]);
     }
@@ -34,7 +40,7 @@ final class AuthController
         $username = $request->data->username;
         $password = $request->data->password;
         if (!$this->verifyCsrf($csrfToken)) {
-            Flight::halt(403, 'Requête invalide.');
+            ErrorPage::halt(403, 'Requête invalide.');
             return;
         }
         if (
@@ -100,7 +106,7 @@ final class AuthController
     {
         $request = Flight::request();
         if (!$this->verifyCsrf($request->data->csrf_token)) {
-            Flight::halt(403, 'Requête invalide.');
+            ErrorPage::halt(403, 'Requête invalide.');
             return;
         }
 
@@ -175,7 +181,7 @@ final class AuthController
     {
         $request = Flight::request();
         if (!$this->verifyCsrf($request->data->csrf_token)) {
-            Flight::halt(403, 'Requête invalide.');
+            ErrorPage::halt(403, 'Requête invalide.');
             return;
         }
 
@@ -210,6 +216,14 @@ final class AuthController
             );
             return;
         }
+        if (strlen($newPassword) > 72) {
+            $this->renderProfile(
+                $profile,
+                null,
+                'Le nouveau mot de passe ne doit pas dépasser 72 caractères.'
+            );
+            return;
+        }
         if ($newPassword !== $confirmPassword) {
             $this->renderProfile(
                 $profile,
@@ -229,6 +243,15 @@ final class AuthController
                 $profile,
                 null,
                 'Le mot de passe actuel est incorrect.'
+            );
+            return;
+        }
+
+        if ($newPassword === $currentPassword) {
+            $this->renderProfile(
+                $profile,
+                null,
+                'Le nouveau mot de passe doit être différent de l’ancien.'
             );
             return;
         }
@@ -261,6 +284,9 @@ final class AuthController
     }
     public function users(): void
     {
+        // Mémorise la page pour les liens « retour à la liste »
+        ListContext::remember('users', '/users');
+
         $perPage = 10;
         $isAdmin = ($_SESSION['user']['role'] ?? '') === 'admin';
         $totalUsers = User::countAll($this->db, $isAdmin);
@@ -279,8 +305,9 @@ final class AuthController
             ? min($requestedPage, $totalPages)
             : 1;
         $message = $_SESSION['flash_message'] ?? null;
-        unset($_SESSION['flash_message']);
-        
+        $error = $_SESSION['flash_error'] ?? null;
+        unset($_SESSION['flash_message'], $_SESSION['flash_error']);
+
         Flight::render('users', [
             'users' => User::findPage(
                 $this->db,
@@ -290,6 +317,7 @@ final class AuthController
             ),
             'role' => $_SESSION['user']['role'],
             'message' => $message,
+            'error' => $error,
             'csrfToken' => $_SESSION['csrf_token'],
             'page' => $page,
             'totalPages' => $totalPages,
@@ -320,7 +348,7 @@ final class AuthController
         $request = Flight::request();
         $csrfToken = $request->data->csrf_token;
         if (!$this->verifyCsrf($csrfToken)) {
-            Flight::halt(403, 'Requête invalide.');
+            ErrorPage::halt(403, 'Requête invalide.');
             return;
         }
         $username = $request->data->username;
@@ -423,7 +451,7 @@ final class AuthController
         $csrfToken = $request->data->csrf_token;
 
         if (!$this->verifyCsrf($csrfToken)) {
-            Flight::halt(403, 'Requête invalide.');
+            ErrorPage::halt(403, 'Requête invalide.');
             return;
         }
 
@@ -437,11 +465,11 @@ final class AuthController
             || $userId <= 0
             || !is_string($targetRole)
         ) {
-            Flight::halt(400, 'Paramètres invalides.');
+            ErrorPage::halt(400, 'Paramètres invalides.');
             return;
         }
         if ($userId === (int) $_SESSION['user']['id']) {
-            $_SESSION['flash_message'] =
+            $_SESSION['flash_error'] =
                 'Vous ne pouvez pas modifier votre propre rôle.';
             Flight::redirect('/users');
             return;
@@ -451,7 +479,7 @@ final class AuthController
             $userId,
             $targetRole
         );
-        $_SESSION['flash_message'] = $success
+        $_SESSION[$success ? 'flash_message' : 'flash_error'] = $success
             ? 'Rôle modifié avec succès.'
             : 'Aucune modification effectuée.';
         Flight::redirect('/users');
@@ -460,7 +488,7 @@ final class AuthController
     {
         $request = Flight::request();
         if (!$this->verifyCsrf($request->data->csrf_token)) {
-            Flight::halt(403, 'Requête invalide.');
+            ErrorPage::halt(403, 'Requête invalide.');
             return;
         }
 
@@ -469,18 +497,18 @@ final class AuthController
             FILTER_VALIDATE_INT
         );
         if (!is_int($userId) || $userId <= 0) {
-            Flight::halt(400, 'Identifiant utilisateur invalide.');
+            ErrorPage::halt(400, 'Identifiant utilisateur invalide.');
             return;
         }
         if ($userId === (int) $_SESSION['user']['id']) {
-            $_SESSION['flash_message'] =
+            $_SESSION['flash_error'] =
                 'Vous ne pouvez pas supprimer votre propre compte.';
             Flight::redirect('/users');
             return;
         }
 
         $success = User::softDelete($this->db, $userId);
-        $_SESSION['flash_message'] = $success
+        $_SESSION[$success ? 'flash_message' : 'flash_error'] = $success
             ? 'Utilisateur supprimé (suppression logique).'
             : 'Suppression impossible : seuls les utilisateurs actifs peuvent être supprimés.';
         Flight::redirect('/users');
@@ -489,7 +517,7 @@ final class AuthController
     {
         $request = Flight::request();
         if (!$this->verifyCsrf($request->data->csrf_token)) {
-            Flight::halt(403, 'Requête invalide.');
+            ErrorPage::halt(403, 'Requête invalide.');
             return;
         }
 
@@ -498,12 +526,12 @@ final class AuthController
             FILTER_VALIDATE_INT
         );
         if (!is_int($userId) || $userId <= 0) {
-            Flight::halt(400, 'Identifiant utilisateur invalide.');
+            ErrorPage::halt(400, 'Identifiant utilisateur invalide.');
             return;
         }
 
         $success = User::restore($this->db, $userId);
-        $_SESSION['flash_message'] = $success
+        $_SESSION[$success ? 'flash_message' : 'flash_error'] = $success
             ? 'Utilisateur réactivé avec succès.'
             : 'Cet utilisateur est déjà actif ou introuvable.';
         Flight::redirect('/users');
@@ -512,7 +540,7 @@ final class AuthController
     {
         $request = Flight::request();
         if (!$this->verifyCsrf($request->data->csrf_token)) {
-            Flight::halt(403, 'Requête invalide.');
+            ErrorPage::halt(403, 'Requête invalide.');
             return;
         }
 
@@ -521,18 +549,18 @@ final class AuthController
             FILTER_VALIDATE_INT
         );
         if (!is_int($userId) || $userId <= 0) {
-            Flight::halt(400, 'Identifiant utilisateur invalide.');
+            ErrorPage::halt(400, 'Identifiant utilisateur invalide.');
             return;
         }
         if ($userId === (int) $_SESSION['user']['id']) {
-            $_SESSION['flash_message'] =
+            $_SESSION['flash_error'] =
                 'Vous ne pouvez pas supprimer votre propre compte.';
             Flight::redirect('/users');
             return;
         }
 
         $success = User::deletePermanently($this->db, $userId);
-        $_SESSION['flash_message'] = $success
+        $_SESSION[$success ? 'flash_message' : 'flash_error'] = $success
             ? 'Utilisateur supprimé définitivement.'
             : 'Seuls les utilisateurs déjà supprimés peuvent être effacés définitivement.';
         Flight::redirect('/users');
@@ -542,7 +570,7 @@ final class AuthController
         $request = Flight::request();
         $csrfToken = $request->data->csrf_token;
         if (!$this->verifyCsrf($csrfToken)) {
-            Flight::halt(403, 'Requête invalide.');
+            ErrorPage::halt(403, 'Requête invalide.');
             return;
         }
         $_SESSION = [];
@@ -562,7 +590,7 @@ final class AuthController
             );
         }
         session_destroy();
-        Flight::redirect('/login');
+        Flight::redirect('/login?logged_out=1');
     }
     private function verifyCsrf($token): bool
     {
@@ -586,6 +614,7 @@ final class AuthController
         $this->ensureCsrfToken();
         Flight::render('login', [
             'error' => $error,
+            'message' => null,
             'csrfToken' => $_SESSION['csrf_token']
         ]);
     }

@@ -4,6 +4,8 @@ namespace app\controllers;
 use app\models\Category;
 use app\models\Product;
 use app\utils\Csrf;
+use app\utils\ErrorPage;
+use app\utils\ListContext;
 use app\utils\ListQuery;
 use app\utils\Money;
 use flight\database\PdoWrapper;
@@ -26,6 +28,9 @@ final class ProductController
 
     public function index(): void
     {
+        // Mémorise filtres, tri et page pour les liens « retour à la liste »
+        ListContext::remember('products', '/products');
+
         $query = Flight::request()->query;
 
         // Paramètres de l'adresse : chacun est contrôlé avant d'être utilisé
@@ -83,7 +88,7 @@ final class ProductController
         $product = Product::findById($this->db, (int) $id);
 
         if ($product === null) {
-            Flight::halt(404, 'Produit introuvable.');
+            ErrorPage::halt(404, 'Produit introuvable.');
             return;
         }
 
@@ -119,7 +124,7 @@ final class ProductController
     public function create(): void
     {
         if (!Csrf::verify(Flight::request()->data->csrf_token)) {
-            Flight::halt(403, 'Requête invalide.');
+            ErrorPage::halt(403, 'Requête invalide.');
             return;
         }
 
@@ -141,7 +146,7 @@ final class ProductController
         $product = Product::findById($this->db, (int) $id);
 
         if ($product === null) {
-            Flight::halt(404, 'Produit introuvable.');
+            ErrorPage::halt(404, 'Produit introuvable.');
             return;
         }
 
@@ -161,14 +166,14 @@ final class ProductController
     public function update(string $id): void
     {
         if (!Csrf::verify(Flight::request()->data->csrf_token)) {
-            Flight::halt(403, 'Requête invalide.');
+            ErrorPage::halt(403, 'Requête invalide.');
             return;
         }
 
         $productId = (int) $id;
 
         if (Product::findById($this->db, $productId) === null) {
-            Flight::halt(404, 'Produit introuvable.');
+            ErrorPage::halt(404, 'Produit introuvable.');
             return;
         }
 

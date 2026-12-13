@@ -9,6 +9,8 @@ use app\models\OrderLine;
 use app\models\Product;
 use app\models\User;
 use app\utils\Csrf;
+use app\utils\ErrorPage;
+use app\utils\ListContext;
 use app\utils\ListQuery;
 use flight\database\PdoWrapper;
 use Flight;
@@ -37,6 +39,9 @@ final class OrderController
         if ($user === null) {
             return;
         }
+
+        // Mémorise filtres, tri et page pour les liens « retour à la liste »
+        ListContext::remember('orders', '/orders');
 
         $isStaff = $this->isStaff($user);
 
@@ -139,7 +144,7 @@ final class OrderController
     public function create(): void
     {
         if (!Csrf::verify(Flight::request()->data->csrf_token)) {
-            Flight::halt(403, 'Requête invalide.');
+            ErrorPage::halt(403, 'Requête invalide.');
             return;
         }
 
@@ -206,7 +211,7 @@ final class OrderController
     public function addLine(string $id): void
     {
         if (!Csrf::verify(Flight::request()->data->csrf_token)) {
-            Flight::halt(403, 'Requête invalide.');
+            ErrorPage::halt(403, 'Requête invalide.');
             return;
         }
 
@@ -290,7 +295,7 @@ final class OrderController
     public function updateLine(string $id, string $lineId): void
     {
         if (!Csrf::verify(Flight::request()->data->csrf_token)) {
-            Flight::halt(403, 'Requête invalide.');
+            ErrorPage::halt(403, 'Requête invalide.');
             return;
         }
 
@@ -308,7 +313,7 @@ final class OrderController
         }
 
         if (OrderLine::findInOrder($this->db, (int) $lineId, $orderId) === null) {
-            Flight::halt(404, 'Ligne de commande introuvable.');
+            ErrorPage::halt(404, 'Ligne de commande introuvable.');
             return;
         }
 
@@ -336,7 +341,7 @@ final class OrderController
     public function removeLine(string $id, string $lineId): void
     {
         if (!Csrf::verify(Flight::request()->data->csrf_token)) {
-            Flight::halt(403, 'Requête invalide.');
+            ErrorPage::halt(403, 'Requête invalide.');
             return;
         }
 
@@ -354,7 +359,7 @@ final class OrderController
         }
 
         if (!OrderLine::remove($this->db, $orderId, (int) $lineId)) {
-            Flight::halt(404, 'Ligne de commande introuvable.');
+            ErrorPage::halt(404, 'Ligne de commande introuvable.');
             return;
         }
 
@@ -393,7 +398,7 @@ final class OrderController
         string $successMessage
     ): void {
         if (!Csrf::verify(Flight::request()->data->csrf_token)) {
-            Flight::halt(403, 'Requête invalide.');
+            ErrorPage::halt(403, 'Requête invalide.');
             return;
         }
 
@@ -409,7 +414,7 @@ final class OrderController
 
         // Seul un manager ou un admin livre ou annule une commande.
         if ($to !== 'validated' && !$isStaff) {
-            Flight::halt(403, 'Seul un gestionnaire peut effectuer cette action.');
+            ErrorPage::halt(403, 'Seul un gestionnaire peut effectuer cette action.');
             return;
         }
 
@@ -458,7 +463,7 @@ final class OrderController
         );
 
         if ($user === null) {
-            Flight::halt(403, 'Accès interdit.');
+            ErrorPage::halt(403, 'Accès interdit.');
             return null;
         }
 
@@ -488,14 +493,14 @@ final class OrderController
         $order = Order::findById($this->db, (int) $id);
 
         if ($order === null) {
-            Flight::halt(404, 'Commande introuvable.');
+            ErrorPage::halt(404, 'Commande introuvable.');
             return null;
         }
 
         $isStaff = $this->isStaff($user);
 
         if (!$isStaff && (int) $order['user_id'] !== (int) $user['id']) {
-            Flight::halt(403, 'Cette commande ne vous appartient pas.');
+            ErrorPage::halt(403, 'Cette commande ne vous appartient pas.');
             return null;
         }
 

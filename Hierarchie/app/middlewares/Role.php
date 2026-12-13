@@ -1,6 +1,7 @@
 <?php
 namespace app\middlewares;
 
+use app\utils\ErrorPage;
 use flight\database\PdoWrapper;
 use flight\Engine;
 
@@ -21,7 +22,7 @@ final class Role
             || filter_var($userId, FILTER_VALIDATE_INT) === false
             || !$db instanceof PdoWrapper
         ) {
-            $this->app->halt(403, 'Accès interdit.');
+            ErrorPage::halt(403, 'Accès interdit.');
             return;
         }
 
@@ -33,7 +34,7 @@ final class Role
         $role = $userData['role'] ?? null;
 
         if (!is_string($role) || !in_array($role, $this->roles, true)) {
-            $this->app->halt(403, 'Accès interdit.');
+            ErrorPage::halt(403, 'Accès interdit.');
             return;
         }
 

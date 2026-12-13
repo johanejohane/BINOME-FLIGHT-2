@@ -9,11 +9,22 @@ use app\controllers\ProductController;
 use app\middlewares\AuthUser;
 use app\middlewares\Role;
 use app\middlewares\SecurityHeadersMiddleware;
+use app\utils\ErrorPage;
 use flight\Engine;
 use flight\net\Router;
 
 /** @var Router $router */
 /** @var Engine $app */
+
+/*
+|--------------------------------------------------------------------------
+| Page affichée quand une adresse n'existe pas
+|--------------------------------------------------------------------------
+*/
+
+$app->map('notFound', static function (): void {
+    ErrorPage::halt(404, 'La page demandée n’existe pas.');
+});
 
 /*
 |--------------------------------------------------------------------------

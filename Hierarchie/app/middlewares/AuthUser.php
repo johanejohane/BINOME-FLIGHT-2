@@ -1,5 +1,6 @@
 <?php
 namespace app\middlewares;
+use app\utils\ErrorPage;
 use flight\database\PdoWrapper;
 use flight\Engine;
 
@@ -28,7 +29,7 @@ final class AuthUser
 
         $db = $this->app->db();
         if (!$db instanceof PdoWrapper) {
-            $this->app->halt(500, 'Service de base de données indisponible.');
+            ErrorPage::halt(500, 'Service de base de données indisponible.');
             return;
         }
 
