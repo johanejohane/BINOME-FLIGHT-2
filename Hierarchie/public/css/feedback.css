@@ -1,11 +1,15 @@
-/* Étape 8 : retours à l'utilisateur (messages, fil d'Ariane, indicateur d'envoi).
-   Les couleurs respectent un contraste d'au moins 7:1 et chaque message porte aussi un mot et une icône. */
+/* Étapes 8 et 9 : retours à l'utilisateur (messages, fil d'Ariane, envoi en cours).
+   Ton des messages : court, poli, à la forme active. Chaque message porte une icône ET un mot,
+   la couleur n'est jamais seule. Contrastes mesurés : voir tests/contrast.php. */
 
-.flash {
-    margin: 1rem 0;
-    padding: 0.75rem 1rem;
+.flash,
+[role="alert"],
+[role="status"] {
+    margin: 16px 0;
+    padding: 12px 16px;
     border: 2px solid;
-    border-radius: 0.375rem;
+    border-radius: var(--radius, 10px);
+    font-weight: 500;
 }
 
 .flash-icon {
@@ -14,30 +18,73 @@
     font-weight: 700;
 }
 
-.flash-success {
+.flash-success,
+[role="status"] {
     background: #dcfce7;
     color: #14532d;
     border-color: #166534;
 }
 
-.flash-error {
+.flash-error,
+[role="alert"] {
     background: #fee2e2;
     color: #7f1d1d;
     border-color: #991b1b;
+}
+
+[role="alert"] h2 {
+    margin: 0 0 8px;
+    padding: 0;
+    border: 0;
+    font-size: 1.05rem;
+}
+
+[role="alert"] ul {
+    margin: 0;
+    padding-left: 1.25rem;
+}
+
+[role="alert"] strong,
+[role="status"] strong,
+[role="alert"] li,
+[role="alert"] h2 {
+    color: inherit;
+}
+
+/* Message d'erreur sous un champ : plus petit, collé au champ */
+div > p[role="alert"] {
+    margin: 6px 0 0;
+    padding: 8px 12px;
+    font-size: 0.9rem;
+}
+
+nav.breadcrumb {
+    margin-bottom: 20px;
 }
 
 nav.breadcrumb ol {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem;
-    margin: 0 0 1rem;
+    margin: 0;
     padding: 0;
     list-style: none;
+    font-size: 0.9rem;
+}
+
+nav.breadcrumb li {
+    color: var(--muted, #475569);
 }
 
 nav.breadcrumb li + li::before {
     content: "›";
     margin: 0 0.5rem;
+    color: var(--muted, #475569);
+}
+
+nav.breadcrumb [aria-current="page"] {
+    color: var(--ink, #172033);
+    font-weight: 650;
 }
 
 button[aria-busy="true"] {
