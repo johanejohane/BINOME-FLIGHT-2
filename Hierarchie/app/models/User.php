@@ -209,6 +209,19 @@ final class User
         return $statement->rowCount() > 0;
     }
 
+    // Vrai si l'utilisateur a au moins une commande (les commandes bloquent sa suppression définitive)
+    public static function hasOrders(
+        PdoWrapper $db,
+        int $id
+    ): bool {
+        $statement = $db->runQuery(
+            'SELECT COUNT(*) FROM orders WHERE user_id = ?',
+            [$id]
+        );
+
+        return (int) $statement->fetchColumn() > 0;
+    }
+
     // Supprimer définitivement un utilisateur
     public static function deletePermanently(
         PdoWrapper $db,

@@ -559,6 +559,15 @@ final class AuthController
             return;
         }
 
+        // Règle des données liées : les commandes d'un utilisateur bloquent sa suppression définitive
+        if (User::hasOrders($this->db, $userId)) {
+            $_SESSION['flash_error'] =
+                'Cet utilisateur a des commandes : il ne peut pas être supprimé définitivement. '
+                . 'Son compte reste désactivé.';
+            Flight::redirect('/users');
+            return;
+        }
+
         $success = User::deletePermanently($this->db, $userId);
         $_SESSION[$success ? 'flash_message' : 'flash_error'] = $success
             ? 'Utilisateur supprimé définitivement.'
