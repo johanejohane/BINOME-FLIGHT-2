@@ -23,21 +23,19 @@ $canWrite = in_array($role, ['manager', 'admin'], true);
 
     <title>Produit : <?= $e($product['name']) ?></title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/feedback.css">
+    <script src="/js/feedback.js" nonce="<?= htmlspecialchars((string) Flight::get('csp_nonce'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </head>
 
 <body>
 
     <main>
 
+        <?= \app\utils\Breadcrumb::render([['Accueil', '/home'], ['Produits', \app\utils\ListContext::url('products', '/products')], [(string) $product['name']]]) ?>
+
         <h1><?= $e($product['name']) ?></h1>
 
-        <p>
-            <a href="/products">Retour à la liste des produits</a>
-        </p>
-
-        <?php if (is_string($message)): ?>
-            <p role="status"><?= $e($message) ?></p>
-        <?php endif; ?>
+        <?= \app\utils\Flash::html(is_string($message) ? $message : null) ?>
 
         <dl>
             <dt>Catégorie</dt>

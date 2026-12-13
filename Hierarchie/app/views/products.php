@@ -40,6 +40,8 @@ $resetUrl = ListQuery::url($path, ['sort' => $sort, 'dir' => $dir], $defaults);
 
     <title>Produits</title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/feedback.css">
+    <script src="/js/feedback.js" nonce="<?= htmlspecialchars((string) Flight::get('csp_nonce'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
     <script src="/js/list-filters.js" nonce="<?= $e(Flight::get('csp_nonce')) ?>" defer></script>
 </head>
 
@@ -47,11 +49,9 @@ $resetUrl = ListQuery::url($path, ['sort' => $sort, 'dir' => $dir], $defaults);
 
     <main>
 
-        <h1>Produits</h1>
+        <?= \app\utils\Breadcrumb::render([['Accueil', '/home'], ['Produits']]) ?>
 
-        <p>
-            <a href="/home">Retour à l'accueil</a>
-        </p>
+        <h1>Produits</h1>
 
         <?php if ($canWrite): ?>
             <p>
@@ -59,9 +59,7 @@ $resetUrl = ListQuery::url($path, ['sort' => $sort, 'dir' => $dir], $defaults);
             </p>
         <?php endif; ?>
 
-        <?php if (is_string($message)): ?>
-            <p role="status"><?= $e($message) ?></p>
-        <?php endif; ?>
+        <?= \app\utils\Flash::html(is_string($message) ? $message : null) ?>
 
         <?php if ($total > 0 || $hasFilters): ?>
 

@@ -34,25 +34,19 @@ $base = '/orders/' . $orderId;
 
     <title>Commande n° <?= $orderId ?></title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/feedback.css">
+    <script src="/js/feedback.js" nonce="<?= htmlspecialchars((string) Flight::get('csp_nonce'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </head>
 
 <body>
 
     <main>
 
+        <?= \app\utils\Breadcrumb::render([['Accueil', '/home'], ['Commandes', \app\utils\ListContext::url('orders', '/orders')], ['Commande n° ' . $orderId]]) ?>
+
         <h1>Commande n° <?= $orderId ?></h1>
 
-        <p>
-            <a href="/orders">Retour à la liste des commandes</a>
-        </p>
-
-        <?php if (is_string($message)): ?>
-            <p role="status"><?= $e($message) ?></p>
-        <?php endif; ?>
-
-        <?php if (is_string($error)): ?>
-            <p role="alert">Erreur : <?= $e($error) ?></p>
-        <?php endif; ?>
+        <?= \app\utils\Flash::html(is_string($message) ? $message : null, is_string($error) ? $error : null) ?>
 
         <?php if ($errors !== []): ?>
             <p role="alert">

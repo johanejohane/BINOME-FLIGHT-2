@@ -119,6 +119,6 @@ J'ai testé chaque hash de ta base : les 33 comptes ont le même mot de passe, D
 Nom d'utilisateur	Email	Rôle
 demo_user	demo_user@example.test	user
 demo_manager	demo_manager@example.test	manager
-demo_admin	demo_admin@example.test	admin
+demo_admin	55	admin
 user	user1@example.com	user
 user2 à user30	user2@example.com à user30@example.com	user

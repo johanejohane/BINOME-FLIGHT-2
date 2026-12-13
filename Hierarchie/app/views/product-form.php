@@ -24,11 +24,28 @@ $action = $isEdit ? '/products/' . $productId : '/products';
 
     <title><?= $e($title) ?></title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/feedback.css">
+    <script src="/js/feedback.js" nonce="<?= htmlspecialchars((string) Flight::get('csp_nonce'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </head>
 
 <body>
 
     <main>
+
+        <?php
+        $crumbs = [
+            ['Accueil', '/home'],
+            ['Produits', \app\utils\ListContext::url('products', '/products')],
+        ];
+
+        if ($isEdit) {
+            $crumbs[] = ['Produit n° ' . $productId, '/products/' . $productId];
+            $crumbs[] = ['Modifier'];
+        } else {
+            $crumbs[] = ['Nouveau produit'];
+        }
+        ?>
+        <?= \app\utils\Breadcrumb::render($crumbs) ?>
 
         <h1><?= $e($title) ?></h1>
 

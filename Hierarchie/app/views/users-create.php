@@ -13,26 +13,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Créer un utilisateur</title>
-       <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/feedback.css">
+    <script src="/js/feedback.js" nonce="<?= htmlspecialchars((string) Flight::get('csp_nonce'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </head>
 
 <body>
 
     <main>
 
-        <h1>Créer un utilisateur</h1>
+        <?= \app\utils\Breadcrumb::render([['Accueil', '/home'], ['Utilisateurs', \app\utils\ListContext::url('users', '/users')], ['Nouvel utilisateur']]) ?>
 
-        <p>
-            <a href="/users">
-                Retour à la liste
-            </a>
-        </p>
+        <h1>Créer un utilisateur</h1>
 
         <?php if (!empty($errors)): ?>
 
             <div role="alert">
 
-                <h2>Erreurs :</h2>
+                <h2><span aria-hidden="true">✖</span> Erreurs :</h2>
 
                 <ul>
 

@@ -46,18 +46,20 @@ $periodParams = ['date_from' => $from, 'date_to' => $to];
 
     <title>Tableau de bord</title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/feedback.css">
+    <script src="/js/feedback.js" nonce="<?= htmlspecialchars((string) Flight::get('csp_nonce'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </head>
 
 <body>
 
     <main>
 
+        <?= \app\utils\Breadcrumb::render([['Accueil', '/home'], ['Tableau de bord']]) ?>
+
         <h1><?= $isStaff ? 'Tableau de bord' : 'Mon tableau de bord' ?></h1>
 
         <p>
-            <a href="/home">Retour à l'accueil</a>
-            |
-            <a href="/orders">Liste des commandes</a>
+            <a href="<?= $e(\app\utils\ListContext::url('orders', '/orders')) ?>">Liste des commandes</a>
         </p>
 
         <p>

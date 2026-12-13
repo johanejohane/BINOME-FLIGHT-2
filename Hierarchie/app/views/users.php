@@ -4,6 +4,7 @@
  * @var array<int, array{id: int|string, username: string, email: string, role: string, deleted_at: string|null}> $users
  * @var string $role
  * @var string|null $message
+ * @var string|null $error
  * @var string $csrfToken
  * @var int $page
  * @var int $totalPages
@@ -21,17 +22,17 @@
 
     <title>Gestion des utilisateurs</title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/feedback.css">
+    <script src="/js/feedback.js" nonce="<?= htmlspecialchars((string) Flight::get('csp_nonce'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </head>
 
 <body>
 
     <main>
 
-        <h1>Gestion des utilisateurs</h1>
+        <?= \app\utils\Breadcrumb::render([['Accueil', '/home'], ['Utilisateurs']]) ?>
 
-        <p>
-            <a href="/home">Retour à l'accueil</a>
-        </p>
+        <h1>Gestion des utilisateurs</h1>
 
         <?php if ($role === 'admin'): ?>
 
@@ -43,22 +44,15 @@
 
         <?php endif; ?>
 
-        <?php if (is_string($message)): ?>
-
-            <p role="status">
-                <?= htmlspecialchars(
-                    $message,
-                    ENT_QUOTES,
-                    'UTF-8'
-                ) ?>
-            </p>
-
-        <?php endif; ?>
+        <?= \app\utils\Flash::html(is_string($message) ? $message : null, isset($error) && is_string($error) ? $error : null) ?>
 
         <p>
             <?php if ($totalUsers === 0): ?>
 
-                Aucun utilisateur.
+                Aucun utilisateur pour le moment.
+                <?php if ($role === 'admin'): ?>
+                    Cliquez sur « Créer un utilisateur » pour en ajouter un.
+                <?php endif; ?>
 
             <?php else: ?>
 
@@ -68,6 +62,8 @@
 
             <?php endif; ?>
         </p>
+
+        <?php if ($totalUsers > 0): ?>
 
         <table border="1" cellpadding="8">
 
@@ -159,7 +155,7 @@
                                     <form
                                         action="/users/delete-permanently"
                                         method="POST"
-                                        onsubmit="return confirm('Supprimer définitivement cet utilisateur ?');">
+                                        data-confirm="Supprimer définitivement cet utilisateur ? Cette action est irréversible.">
                                         <input
                                             type="hidden"
                                             name="csrf_token"
@@ -273,6 +269,8 @@
             </tbody>
 
         </table>
+
+        <?php endif; ?>
 
         <?php if ($totalPages > 1): ?>
 

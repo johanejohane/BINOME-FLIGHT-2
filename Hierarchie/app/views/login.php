@@ -1,6 +1,7 @@
 <?php
 /**
  * @var string|null $error
+ * @var string|null $message
  * @var string $csrfToken
  */
 ?>
@@ -14,6 +15,8 @@
 
     <title>Connexion</title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/feedback.css">
+    <script src="/js/feedback.js" nonce="<?= htmlspecialchars((string) Flight::get('csp_nonce'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </head>
 
 <body>
@@ -22,17 +25,7 @@
 
         <h1>Connexion</h1>
 
-        <?php if ($error !== null): ?>
-
-            <p role="alert">
-                <?= htmlspecialchars(
-                    $error,
-                    ENT_QUOTES,
-                    'UTF-8'
-                ) ?>
-            </p>
-
-        <?php endif; ?>
+        <?= \app\utils\Flash::html($message ?? null, $error) ?>
 
         <form action="/login" method="POST">
 

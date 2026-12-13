@@ -16,28 +16,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mon profil</title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/feedback.css">
+    <script src="/js/feedback.js" nonce="<?= htmlspecialchars((string) Flight::get('csp_nonce'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </head>
 
 <body>
     <main>
-        <nav aria-label="Fil d’Ariane">
-            <ol>
-                <li><a href="/home">Accueil</a></li>
-                <li aria-current="page">Mon profil</li>
-            </ol>
-        </nav>
+        <?= \app\utils\Breadcrumb::render([['Accueil', '/home'], ['Mon profil']]) ?>
 
         <h1>Mon profil</h1>
 
-        <?php if ($message !== null): ?>
-            <p role="status"><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p>
-        <?php endif; ?>
+        <?= \app\utils\Flash::html($message) ?>
 
         <section aria-labelledby="profile-heading">
             <h2 id="profile-heading">Nom et adresse email</h2>
-            <?php if ($profileError !== null): ?>
-                <p role="alert"><?= htmlspecialchars($profileError, ENT_QUOTES, 'UTF-8') ?></p>
-            <?php endif; ?>
+            <?= \app\utils\Flash::html(null, $profileError) ?>
 
             <form action="/profile" method="POST">
                 <input
@@ -70,9 +63,7 @@
 
         <section aria-labelledby="password-heading">
             <h2 id="password-heading">Changer le mot de passe</h2>
-            <?php if ($passwordError !== null): ?>
-                <p role="alert"><?= htmlspecialchars($passwordError, ENT_QUOTES, 'UTF-8') ?></p>
-            <?php endif; ?>
+            <?= \app\utils\Flash::html(null, $passwordError) ?>
 
             <form action="/profile/password" method="POST">
                 <input

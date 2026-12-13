@@ -1,0 +1,46 @@
+/* Étape 8 : retours à l'utilisateur (messages, fil d'Ariane, indicateur d'envoi).
+   Les couleurs respectent un contraste d'au moins 7:1 et chaque message porte aussi un mot et une icône. */
+
+.flash {
+    margin: 1rem 0;
+    padding: 0.75rem 1rem;
+    border: 2px solid;
+    border-radius: 0.375rem;
+}
+
+.flash-icon {
+    display: inline-block;
+    margin-right: 0.5rem;
+    font-weight: 700;
+}
+
+.flash-success {
+    background: #dcfce7;
+    color: #14532d;
+    border-color: #166534;
+}
+
+.flash-error {
+    background: #fee2e2;
+    color: #7f1d1d;
+    border-color: #991b1b;
+}
+
+nav.breadcrumb ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+nav.breadcrumb li + li::before {
+    content: "›";
+    margin: 0 0.5rem;
+}
+
+button[aria-busy="true"] {
+    cursor: progress;
+    opacity: 0.75;
+}

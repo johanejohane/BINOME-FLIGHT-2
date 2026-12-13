@@ -42,6 +42,8 @@ $resetUrl = ListQuery::url($path, ['sort' => $sort, 'dir' => $dir], $defaults);
 
     <title>Commandes</title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/feedback.css">
+    <script src="/js/feedback.js" nonce="<?= htmlspecialchars((string) Flight::get('csp_nonce'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
     <script src="/js/list-filters.js" nonce="<?= $e(Flight::get('csp_nonce')) ?>" defer></script>
 </head>
 
@@ -49,23 +51,15 @@ $resetUrl = ListQuery::url($path, ['sort' => $sort, 'dir' => $dir], $defaults);
 
     <main>
 
-        <h1><?= $isStaff ? 'Commandes' : 'Mes commandes' ?></h1>
+        <?= \app\utils\Breadcrumb::render([['Accueil', '/home'], ['Commandes']]) ?>
 
-        <p>
-            <a href="/home">Retour à l'accueil</a>
-        </p>
+        <h1><?= $isStaff ? 'Commandes' : 'Mes commandes' ?></h1>
 
         <p>
             <a href="/orders/new">Créer une commande</a>
         </p>
 
-        <?php if (is_string($message)): ?>
-            <p role="status"><?= $e($message) ?></p>
-        <?php endif; ?>
-
-        <?php if (is_string($error)): ?>
-            <p role="alert">Erreur : <?= $e($error) ?></p>
-        <?php endif; ?>
+        <?= \app\utils\Flash::html(is_string($message) ? $message : null, is_string($error) ? $error : null) ?>
 
         <?php if ($total > 0 || $hasFilters || $dateError !== null): ?>
 
