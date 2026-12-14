@@ -6,6 +6,7 @@ use app\utils\Money;
  * @var array{id: int|string, name: string, description: string, price_cents: int|string, stock: int|string, category_id: int|string, created_at: string, category_name: string} $product
  * @var string $role
  * @var string|null $message
+ * @var string $csrfToken
  */
 
 $e = static function ($value): string {
@@ -67,6 +68,14 @@ $canWrite = in_array($role, ['manager', 'admin'], true);
             <p>
                 <a href="/products/<?= (int) $product['id'] ?>/edit">Modifier ce produit</a>
             </p>
+
+            <form
+                action="/products/<?= (int) $product['id'] ?>/delete"
+                method="POST"
+                data-confirm="Mettre ce produit à la corbeille ? Vous pourrez le restaurer.">
+                <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
+                <button type="submit">Mettre à la corbeille</button>
+            </form>
         <?php endif; ?>
 
     </main>

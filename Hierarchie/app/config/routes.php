@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use app\controllers\AuditController;
 use app\controllers\AuthController;
 use app\controllers\DashboardController;
 use app\controllers\OrderController;
 use app\controllers\ProductController;
+use app\controllers\TrashController;
 use app\middlewares\AuthUser;
 use app\middlewares\Role;
 use app\middlewares\SecurityHeadersMiddleware;
@@ -48,6 +50,14 @@ $dashboardController = new DashboardController(
     $app->db()
 );
 
+$trashController = new TrashController(
+    $app->db()
+);
+
+$auditController = new AuditController(
+    $app->db()
+);
+
 /*
 |--------------------------------------------------------------------------
 | Routes publiques
@@ -61,7 +71,9 @@ $router->group(
         $authController,
         $productController,
         $orderController,
-        $dashboardController
+        $dashboardController,
+        $trashController,
+        $auditController
     ): void {
 
         /*
@@ -183,9 +195,44 @@ $router->group(
             )
         ]);
 
+        /*
+        |--------------------------------------------------------------------------
+        | Corbeille : voir et restaurer (managers et administrateurs)
+        | La restauration d'un utilisateur est vérifiée « administrateur » dans TrashController.
+        |--------------------------------------------------------------------------
+        */
+
+        $router->get(
+            '/trash',
+            [$trashController, 'index']
+        )->addMiddleware([
+            AuthUser::class,
+            new Role(
+                $app,
+                ['manager', 'admin']
+            )
+        ]);
+
         $router->post(
-            '/users/restore',
-            [$authController, 'restoreUser']
+            '/trash/restore',
+            [$trashController, 'restore']
+        )->addMiddleware([
+            AuthUser::class,
+            new Role(
+                $app,
+                ['manager', 'admin']
+            )
+        ]);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Corbeille : suppression définitive et journal (administrateurs seulement)
+        |--------------------------------------------------------------------------
+        */
+
+        $router->post(
+            '/trash/purge',
+            [$trashController, 'purge']
         )->addMiddleware([
             AuthUser::class,
             new Role(
@@ -194,9 +241,9 @@ $router->group(
             )
         ]);
 
-        $router->post(
-            '/users/delete-permanently',
-            [$authController, 'deletePermanentlyUser']
+        $router->get(
+            '/audit',
+            [$auditController, 'index']
         )->addMiddleware([
             AuthUser::class,
             new Role(
@@ -259,6 +306,17 @@ $router->group(
         $router->post(
             '/products/@id:[0-9]+',
             [$productController, 'update']
+        )->addMiddleware([
+            AuthUser::class,
+            new Role(
+                $app,
+                ['manager', 'admin']
+            )
+        ]);
+
+        $router->post(
+            '/products/@id:[0-9]+/delete',
+            [$productController, 'delete']
         )->addMiddleware([
             AuthUser::class,
             new Role(

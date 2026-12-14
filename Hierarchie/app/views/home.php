@@ -83,6 +83,22 @@
                 </a>
             </p>
 
+            <p>
+                <a href="/trash">
+                    Corbeille
+                </a>
+            </p>
+
+        <?php endif; ?>
+
+        <?php if ($role === 'admin'): ?>
+
+            <p>
+                <a href="/audit">
+                    Journal des actions
+                </a>
+            </p>
+
         <?php endif; ?>
 
         <form action="/logout" method="POST">
