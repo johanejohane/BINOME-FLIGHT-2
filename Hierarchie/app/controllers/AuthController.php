@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\models\AuditLog;
 use app\models\User;
 use app\utils\ErrorPage;
 use app\utils\ListContext;
@@ -288,8 +289,8 @@ final class AuthController
         ListContext::remember('users', '/users');
 
         $perPage = 10;
-        $isAdmin = ($_SESSION['user']['role'] ?? '') === 'admin';
-        $totalUsers = User::countAll($this->db, $isAdmin);
+        // Les utilisateurs supprimés ne sont plus listés ici : ils sont dans la corbeille (/trash)
+        $totalUsers = User::countAll($this->db);
         $totalPages = max(
             1,
             (int) ceil($totalUsers / $perPage)
@@ -312,8 +313,7 @@ final class AuthController
             'users' => User::findPage(
                 $this->db,
                 $perPage,
-                ($page - 1) * $perPage,
-                $isAdmin
+                ($page - 1) * $perPage
             ),
             'role' => $_SESSION['user']['role'],
             'message' => $message,
@@ -507,71 +507,35 @@ final class AuthController
             return;
         }
 
-        $success = User::softDelete($this->db, $userId);
+        $target = User::findById($this->db, $userId);
+
+        $this->db->beginTransaction();
+
+        try {
+            $success = User::softDelete($this->db, $userId);
+
+            if ($success) {
+                AuditLog::record(
+                    $this->db,
+                    'user.soft_delete',
+                    'user',
+                    $userId,
+                    (string) ($target['username'] ?? '')
+                );
+            }
+
+            $this->db->commit();
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $exception;
+        }
+
         $_SESSION[$success ? 'flash_message' : 'flash_error'] = $success
-            ? 'Utilisateur supprimé (suppression logique).'
+            ? 'Utilisateur mis à la corbeille. Un administrateur peut le restaurer.'
             : 'Suppression impossible : seuls les utilisateurs actifs peuvent être supprimés.';
-        Flight::redirect('/users');
-    }
-    public function restoreUser(): void
-    {
-        $request = Flight::request();
-        if (!$this->verifyCsrf($request->data->csrf_token)) {
-            ErrorPage::halt(403, 'Requête invalide.');
-            return;
-        }
-
-        $userId = filter_var(
-            $request->data->user_id,
-            FILTER_VALIDATE_INT
-        );
-        if (!is_int($userId) || $userId <= 0) {
-            ErrorPage::halt(400, 'Identifiant utilisateur invalide.');
-            return;
-        }
-
-        $success = User::restore($this->db, $userId);
-        $_SESSION[$success ? 'flash_message' : 'flash_error'] = $success
-            ? 'Utilisateur réactivé avec succès.'
-            : 'Cet utilisateur est déjà actif ou introuvable.';
-        Flight::redirect('/users');
-    }
-    public function deletePermanentlyUser(): void
-    {
-        $request = Flight::request();
-        if (!$this->verifyCsrf($request->data->csrf_token)) {
-            ErrorPage::halt(403, 'Requête invalide.');
-            return;
-        }
-
-        $userId = filter_var(
-            $request->data->user_id,
-            FILTER_VALIDATE_INT
-        );
-        if (!is_int($userId) || $userId <= 0) {
-            ErrorPage::halt(400, 'Identifiant utilisateur invalide.');
-            return;
-        }
-        if ($userId === (int) $_SESSION['user']['id']) {
-            $_SESSION['flash_error'] =
-                'Vous ne pouvez pas supprimer votre propre compte.';
-            Flight::redirect('/users');
-            return;
-        }
-
-        // Règle des données liées : les commandes d'un utilisateur bloquent sa suppression définitive
-        if (User::hasOrders($this->db, $userId)) {
-            $_SESSION['flash_error'] =
-                'Cet utilisateur a des commandes : il ne peut pas être supprimé définitivement. '
-                . 'Son compte reste désactivé.';
-            Flight::redirect('/users');
-            return;
-        }
-
-        $success = User::deletePermanently($this->db, $userId);
-        $_SESSION[$success ? 'flash_message' : 'flash_error'] = $success
-            ? 'Utilisateur supprimé définitivement.'
-            : 'Seuls les utilisateurs déjà supprimés peuvent être effacés définitivement.';
         Flight::redirect('/users');
     }
     public function logout(): void

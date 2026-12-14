@@ -19,6 +19,12 @@ if (!in_array('deleted_at', $columns, true)) {
     $columns[] = 'deleted_at';
 }
 
+// Base créée avant la corbeille : on ajoute la colonne deleted_at à products si elle manque
+$productColumns = $database->query('PRAGMA table_info(products)')->fetchAll(PDO::FETCH_COLUMN, 1);
+if (!in_array('deleted_at', $productColumns, true)) {
+    $database->exec('ALTER TABLE products ADD COLUMN deleted_at TEXT DEFAULT NULL');
+}
+
 $expectedUserColumns = [
     'id',
     'username',
@@ -32,7 +38,7 @@ if ($columns !== $expectedUserColumns) {
     throw new RuntimeException('La table users ne correspond pas au schéma attendu.');
 }
 
-foreach (['categories', 'products', 'orders', 'order_lines'] as $table) {
+foreach (['categories', 'products', 'orders', 'order_lines', 'audit_log'] as $table) {
     $exists = $database->query(
         "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '" . $table . "'"
     )->fetchColumn();
@@ -42,7 +48,7 @@ foreach (['categories', 'products', 'orders', 'order_lines'] as $table) {
     }
 }
 
-echo 'Base SQLite initialisée, tables users, categories, products, orders et order_lines vérifiées.' . PHP_EOL;
+echo 'Base SQLite initialisée, tables users, categories, products, orders, order_lines et audit_log vérifiées.' . PHP_EOL;
 
 $seed = file_get_contents(__DIR__ . '/seed.sql');
 if ($seed === false) {
