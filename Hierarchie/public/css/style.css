@@ -1,0 +1,429 @@
+/* =====================================================================
+   Étape 9 : design finalisé (charte complète dans docs/charte.md)
+   Couleur principale : bleu #1d4ed8   Couleur d'accent : ambre #f59e0b
+   Tous les contrastes sont mesurés avec tests/contrast.php.
+   ===================================================================== */
+
+:root {
+    color-scheme: light;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+
+    --primary: #1d4ed8;
+    --primary-hover: #1e3a8a;
+    --accent: #f59e0b;
+    --danger: #b91c1c;
+    --danger-hover: #991b1b;
+    --ink: #172033;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --border-soft: #e2e8f0;
+    --page: #f1f5f9;
+    --card: #ffffff;
+    --header: #0f172a;
+    --radius: 10px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    background: var(--page);
+}
+
+body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    padding: 0 20px 48px;
+    color: var(--ink);
+    background: var(--page);
+    line-height: 1.5;
+}
+
+/* ---------- Barre du haut avec le logo (sur toutes les pages) ---------- */
+
+body::before {
+    content: "Hierarchie";
+    display: block;
+    margin: 0 -20px 32px;
+    padding: 14px 20px 14px 76px;
+    border-bottom: 4px solid var(--accent);
+    background: var(--header) url("/img/logo.svg") no-repeat 20px center / 38px 38px;
+    color: #fff;
+    font-size: 1.2rem;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+}
+
+main {
+    width: min(100%, 1040px);
+    margin: 0 auto;
+    padding: clamp(20px, 4vw, 40px);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: 0 10px 30px rgb(15 23 42 / 6%);
+}
+
+/* ---------- Texte ---------- */
+
+h1 {
+    margin: 0 0 16px;
+    font-size: clamp(1.6rem, 4vw, 2.1rem);
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+}
+
+h2 {
+    margin: 32px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--border-soft);
+    font-size: 1.25rem;
+}
+
+h3 {
+    margin: 24px 0 8px;
+    font-size: 1.05rem;
+}
+
+p {
+    margin: 12px 0;
+    color: var(--muted);
+}
+
+strong {
+    color: var(--ink);
+}
+
+dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 10px 24px;
+    margin: 20px 0;
+    padding: 16px 20px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    background: var(--page);
+}
+
+dt {
+    color: var(--muted);
+    font-weight: 650;
+}
+
+dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+a {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+a:hover {
+    color: var(--primary-hover);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* ---------- Formulaires : tous les champs ont le même aspect ---------- */
+
+form {
+    margin-top: 20px;
+}
+
+label {
+    display: block;
+    margin: 18px 0 6px;
+    font-size: 0.92rem;
+    font-weight: 650;
+}
+
+input:not([type="hidden"]),
+select,
+textarea {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1px solid #64748b;
+    border-radius: 9px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+}
+
+textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+input:not([type="hidden"]):focus,
+select:focus,
+textarea:focus {
+    border-color: var(--primary);
+}
+
+/* Champ en erreur : bordure rouge épaisse (le message écrit « Erreur : » reste le vrai signal) */
+[aria-invalid="true"] {
+    border: 2px solid var(--danger) !important;
+}
+
+/* ---------- Boutons : 3 niveaux au maximum ---------- */
+
+/* Niveau 1 : action principale (pleine couleur) */
+button {
+    min-height: 44px;
+    padding: 10px 18px;
+    border: 2px solid var(--primary);
+    border-radius: 9px;
+    background: var(--primary);
+    color: #fff;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+button:hover {
+    border-color: var(--primary-hover);
+    background: var(--primary-hover);
+}
+
+button:active {
+    transform: translateY(1px);
+}
+
+button:disabled {
+    cursor: not-allowed;
+}
+
+main > form button,
+form > button,
+section > form > button {
+    margin-top: 20px;
+}
+
+/* Niveau 2 : action secondaire (contour), par exemple les actions dans un tableau */
+td button,
+form[method="GET"] button {
+    min-height: 38px;
+    padding: 6px 12px;
+    background: #fff;
+    color: var(--primary);
+    font-size: 0.9rem;
+}
+
+td button:hover,
+form[method="GET"] button:hover {
+    color: #fff;
+}
+
+/* Niveau 3 : action dangereuse (rouge) : suppression et annulation */
+form[action*="delete"] button,
+form[action$="/cancel"] button {
+    border-color: var(--danger);
+    background: var(--danger);
+    color: #fff;
+}
+
+td form[action*="delete"] button {
+    background: #fff;
+    color: var(--danger);
+}
+
+form[action*="delete"] button:hover,
+form[action$="/cancel"] button:hover {
+    border-color: var(--danger-hover);
+    background: var(--danger-hover);
+    color: #fff;
+}
+
+/* Les boutons ne se placent pas toujours seuls : on les espace */
+td form {
+    margin: 0;
+}
+
+td form + form {
+    margin-top: 8px;
+}
+
+/* ---------- Tableaux : même style partout ---------- */
+
+table {
+    width: 100%;
+    margin-top: 20px;
+    border: 1px solid var(--border-soft);
+    border-collapse: collapse;
+    text-align: left;
+}
+
+th,
+td {
+    padding: 12px 14px;
+    border: 0;
+    border-bottom: 1px solid var(--border-soft);
+    vertical-align: middle;
+}
+
+th {
+    background: var(--page);
+    color: #334155;
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+th a {
+    color: inherit;
+    text-decoration: none;
+}
+
+th a:hover {
+    color: var(--primary);
+    text-decoration: underline;
+}
+
+/* La colonne triée est soulignée avec la couleur d'accent */
+th[aria-sort="ascending"],
+th[aria-sort="descending"] {
+    box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+tbody tr:nth-child(even) {
+    background: #f8fafc;
+}
+
+tbody tr:hover {
+    background: #eef2ff;
+}
+
+tfoot th {
+    background: var(--page);
+    text-transform: none;
+    font-size: 0.95rem;
+    letter-spacing: 0;
+}
+
+/* ---------- Filtres et recherche : une grille qui s'adapte à l'écran ---------- */
+
+form[method="GET"] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 4px 16px;
+    align-items: end;
+    padding: 16px 18px 20px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    background: var(--page);
+}
+
+form[method="GET"] > p {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+form[method="GET"] > button {
+    margin-top: 18px;
+    justify-self: start;
+}
+
+/* ---------- Pagination ---------- */
+
+nav[aria-label="Pagination"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+nav[aria-label="Pagination"] span {
+    color: var(--muted);
+}
+
+[aria-disabled="true"] {
+    color: #64748b;
+}
+
+/* ---------- Écran téléphone ---------- */
+
+@media (max-width: 720px) {
+
+    body {
+        padding: 0 12px 28px;
+    }
+
+    body::before {
+        margin: 0 -12px 20px;
+        padding-left: 70px;
+        background-position: 14px center;
+    }
+
+    main {
+        padding: 20px 16px;
+        border-radius: 12px;
+    }
+
+    dl {
+        grid-template-columns: 1fr;
+        gap: 2px;
+    }
+
+    dd {
+        margin-bottom: 10px;
+    }
+
+    /* Un tableau trop large défile dans son cadre, jamais la page entière */
+    table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    th,
+    td {
+        padding: 10px 10px;
+        font-size: 0.9rem;
+        white-space: nowrap;
+    }
+
+    /* Boutons faciles à toucher avec le pouce */
+    button {
+        min-height: 46px;
+    }
+
+    main > form > button,
+    form > button {
+        width: 100%;
+    }
+
+    td button {
+        width: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}

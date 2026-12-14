@@ -1,5 +1,12 @@
 vendor/
 .vscode/
-composer.lock
 .vagrant/
 .runway-creds.json
+
+# Base SQLite : elle se recrée avec « php app/init_database.php » (schema.sql + seed.sql)
+app/database.sqlite
+app/database.backup.sqlite
+
+# Journaux d'erreurs et caches
+app/log/
+app/cache/
