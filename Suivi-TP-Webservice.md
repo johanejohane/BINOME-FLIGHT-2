@@ -108,7 +108,11 @@ Content-Type: application/json
 ### Partie 7 — Liste v2 avec pagination et filtre
 
 ```
-(commande + réponse)
+$ curl -i 'http://localhost:8000/api/v2/commandes?page=1&limite=2&statut=en_attente'
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"data":[{"id":2,"client":"Rabe","montant":{"valeur":32000,"devise":"MGA"},"statut":"en_attente","date_commande":"2026-12-14"},{"id":6,"client":"Rakoto","montant":{"valeur":15000,"devise":"MGA"},"statut":"en_attente","date_commande":"2026-12-15"}],"meta":{"page":1,"limite":2,"total":2,"total_pages":1}}
 ```
 
 ### Partie 8 — En-têtes de dépréciation sur la v1
