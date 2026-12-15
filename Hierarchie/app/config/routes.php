@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-
+use app\api\Reponse;
 use app\controllers\AuditController;
 use app\controllers\AuthController;
 use app\controllers\DashboardController;
@@ -24,10 +24,17 @@ use flight\net\Router;
 |--------------------------------------------------------------------------
 */
 
-$app->map('notFound', static function (): void {
+/*$app->map('notFound', static function (): void {
+    ErrorPage::halt(404, 'La page demandée n’existe pas.');
+});*/
+$app->map('notFound', static function () use ($app): void {
+    if (str_starts_with($app->request()->url, '/api')) {
+        Reponse::erreur('Route introuvable', 404);
+        return;
+    }
+
     ErrorPage::halt(404, 'La page demandée n’existe pas.');
 });
-
 /*
 |--------------------------------------------------------------------------
 | Contrôleur
