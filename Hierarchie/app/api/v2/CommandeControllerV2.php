@@ -14,11 +14,22 @@ final class CommandeControllerV2
     public static function lister(): void
     {
         $query = Flight::request()->query;
-        $page = self::entierPositif($query->page, 1);
-        $limite = min(
-            self::entierPositif($query->limite, self::LIMITE_PAR_DEFAUT),
-            self::LIMITE_MAXIMALE
+        $erreurs = self::validerParametres(
+            $query->page,
+            $query->limite,
+            $query->statut
         );
+        if ($erreurs !== []) {
+            Reponse::erreurV2(
+                'VALIDATION',
+                'Un ou plusieurs paramètres sont invalides.',
+                $erreurs
+            );
+            return;
+        }
+
+        $page = self::entierPositif($query->page, 1);
+        $limite = self::entierPositif($query->limite, self::LIMITE_PAR_DEFAUT);
         $statut = self::statut($query->statut);
         $decalage = ($page - 1) * $limite;
 
@@ -55,5 +66,38 @@ final class CommandeControllerV2
         }
 
         return $valeur;
+    }
+
+    private static function validerParametres($page, $limite, $statut): array
+    {
+        $erreurs = [];
+
+        if ($page !== null && !self::estEntierPositif($page)) {
+            $erreurs['page'] = 'entier positif attendu';
+        }
+
+        if ($limite !== null) {
+            if (!self::estEntierPositif($limite)) {
+                $erreurs['limite'] = 'entier positif attendu';
+            } elseif ((int) $limite > self::LIMITE_MAXIMALE) {
+                $erreurs['limite'] = 'valeur maximale : ' . self::LIMITE_MAXIMALE;
+            }
+        }
+
+        if (
+            $statut !== null
+            && $statut !== ''
+            && (!is_string($statut) || !in_array($statut, CommandeModel::STATUTS, true))
+        ) {
+            $erreurs['statut'] = 'valeur autorisée : ' . implode(', ', CommandeModel::STATUTS);
+        }
+
+        return $erreurs;
+    }
+
+    private static function estEntierPositif($valeur): bool
+    {
+        return is_scalar($valeur)
+            && preg_match('/^[1-9][0-9]*$/', (string) $valeur) === 1;
     }
 }
