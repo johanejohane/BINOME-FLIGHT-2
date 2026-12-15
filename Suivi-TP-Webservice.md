@@ -118,7 +118,16 @@ Content-Type: application/json
 ### Partie 8 — En-têtes de dépréciation sur la v1
 
 ```
-(commande + en-têtes reçus)
+$ curl -i -sS http://localhost:8000/api/v1/commandes | sed -n '/^HTTP\/\|^Content-Type:\|^Deprecation:\|^Sunset:\|^Link:/p'
+HTTP/1.1 200 OK
+Deprecation: true
+Sunset: Wed, 30 Jun 2027 23:59:59 GMT
+Link: </api/v2/commandes>; rel="successor-version"
+Content-Type: application/json
+
+$ curl -i -sS http://localhost:8000/api/v2/commandes | sed -n '/^HTTP\/\|^Content-Type:\|^Deprecation:\|^Sunset:\|^Link:/p'
+HTTP/1.1 200 OK
+Content-Type: application/json
 ```
 
 ---
