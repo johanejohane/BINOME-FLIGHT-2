@@ -21,7 +21,7 @@
 | 5 | Validation et format d'erreur v1 | fait |30 |hash 3702c0d|
 | 6 | Pourquoi versionner (exercice) | Fait | | |
 | 7 | Version 2 | Fait | 35 | 52bd942…9647291 |
-| 8 | Dépréciation de la v1 | À faire | | |
+| 8 | Dépréciation de la v1 | Fait | 15 | 2be04d0…7168321 |
 | 9 | Documentation | À faire | | |
 | 10 | Facultatif | À faire | | |
 
