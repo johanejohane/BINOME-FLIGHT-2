@@ -37,12 +37,24 @@ class CommandeModel
     public static function modifier(int $id, array $data): bool
     {
         // TODO : UPDATE, retourne false si aucune ligne modifiée
-        return false;
+        $pdo = Flight::db();
+        $stmt = $pdo->prepare('UPDATE commandes SET client = :client,montant = :montant,statut = :statut,date_cmd = :date_cmd WHERE id = :id');
+        $stmt->execute([
+        ':client'=>$data['client'],
+        ':montant'=>$data['montant'],
+        ':statut'=>$data['statut'] ?? 'en_attente',
+        ':date_cmd'=>$data['date_cmd'],
+        ':id'=> $id,
+        ]);
+        return $stmt->rowCount() > 0;
     }
 
     public static function supprimer(int $id): bool
     {
         // TODO : DELETE
-        return true;
+        $pdo = Flight::db();
+        $stmt = $pdo->prepare('DELETE  FROM commandes  WHERE id = :id');
+        $stmt->execute([':id' => $id]);
+        return  $stmt->rowCount() > 0;
     }
 }
