@@ -1,3 +1,12 @@
+
+CREATE TABLE commandes (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    client   TEXT NOT NULL,
+    montant  INTEGER NOT NULL,       -- en Ariary
+    statut   TEXT NOT NULL DEFAULT 'en_attente',
+    date_cmd TEXT NOT NULL           -- 'AAAA-MM-JJ'
+);
+
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE,
@@ -26,6 +35,7 @@ CREATE TABLE IF NOT EXISTS products (
         CHECK (stock >= 0),
     category_id INTEGER NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TEXT DEFAULT NULL,
     FOREIGN KEY (category_id)
         REFERENCES categories (id)
         ON DELETE RESTRICT
@@ -73,3 +83,22 @@ CREATE TABLE IF NOT EXISTS order_lines (
 
 CREATE INDEX IF NOT EXISTS idx_orders_created_at
     ON orders (created_at);
+
+-- Journal des actions sensibles (suppression, restauration, suppression définitive...).
+-- actor_username garde le nom de l'acteur même si son compte est supprimé plus tard.
+CREATE TABLE IF NOT EXISTS audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER,
+    actor_username TEXT NOT NULL DEFAULT '',
+    action TEXT NOT NULL,
+    entity_type TEXT NOT NULL,
+    entity_id INTEGER,
+    details TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id)
+        REFERENCES users (id)
+        ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_log_created_at
+    ON audit_log (created_at);

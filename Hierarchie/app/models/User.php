@@ -160,6 +160,27 @@ final class User
         );
     }
 
+    // Utilisateurs de la corbeille. has_orders = 1 si l'utilisateur a des commandes.
+    public static function findDeleted(PdoWrapper $db): array
+    {
+        $rows = $db->fetchAll(
+            'SELECT u.id, u.username, u.email, u.role, u.deleted_at,
+                    EXISTS (
+                        SELECT 1 FROM orders o WHERE o.user_id = u.id
+                    ) AS has_orders
+             FROM users u
+             WHERE u.deleted_at IS NOT NULL
+             ORDER BY u.deleted_at DESC, u.id DESC'
+        );
+
+        return array_map(
+            static function ($user): array {
+                return $user->getData();
+            },
+            $rows
+        );
+    }
+
     // Récupérer tous les utilisateurs pour une liste déroulante
     public static function findAllForSelect(PdoWrapper $db): array
     {

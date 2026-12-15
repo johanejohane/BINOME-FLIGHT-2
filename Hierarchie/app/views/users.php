@@ -44,6 +44,12 @@
 
         <?php endif; ?>
 
+        <p>
+            <a href="/trash">
+                Corbeille
+            </a>
+        </p>
+
         <?= \app\utils\Flash::html(is_string($message) ? $message : null, isset($error) && is_string($error) ? $error : null) ?>
 
         <p>
@@ -76,9 +82,6 @@
                     <th>Rôle</th>
 
                     <?php if (in_array($role, ['manager', 'admin'], true)): ?>
-                        <?php if ($role === 'admin'): ?>
-                        <th>État</th>
-                        <?php endif; ?>
                         <th>Actions</th>
                     <?php endif; ?>
 
@@ -121,53 +124,10 @@
                         </td>
 
                         <?php if ($role === 'admin'): ?>
-                            <td>
-                                <?php if ($user['deleted_at'] === null): ?>
-                                    Actif
-                                <?php else: ?>
-                                    Supprimé le
-                                    <?= htmlspecialchars(
-                                        $user['deleted_at'],
-                                        ENT_QUOTES,
-                                        'UTF-8'
-                                    ) ?>
-                                <?php endif; ?>
-                            </td>
-                        <?php endif; ?>
-
-                        <?php if ($role === 'admin'): ?>
 
                             <td>
 
-                                <?php if ($user['deleted_at'] !== null): ?>
-                                    <form action="/users/restore" method="POST">
-                                        <input
-                                            type="hidden"
-                                            name="csrf_token"
-                                            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-                                        <input
-                                            type="hidden"
-                                            name="user_id"
-                                            value="<?= (int) $user['id'] ?>">
-                                        <button type="submit">Réactiver</button>
-                                    </form>
-
-                                    <form
-                                        action="/users/delete-permanently"
-                                        method="POST"
-                                        data-confirm="Supprimer définitivement cet utilisateur ? Cette action est irréversible.">
-                                        <input
-                                            type="hidden"
-                                            name="csrf_token"
-                                            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-                                        <input
-                                            type="hidden"
-                                            name="user_id"
-                                            value="<?= (int) $user['id'] ?>">
-                                        <button type="submit">Supprimer définitivement</button>
-                                    </form>
-
-                                <?php elseif ($user['role'] === 'user'): ?>
+                                <?php if ($user['role'] === 'user'): ?>
 
                                     <?php
                                     $targetRole = $user['role'] === 'user'
@@ -216,7 +176,7 @@
                                             type="hidden"
                                             name="user_id"
                                             value="<?= (int) $user['id'] ?>">
-                                        <button type="submit">Supprimer</button>
+                                        <button type="submit">Mettre à la corbeille</button>
                                     </form>
 
                                 <?php elseif ($user['role'] === 'manager'): ?>
@@ -254,7 +214,7 @@
                                             type="hidden"
                                             name="user_id"
                                             value="<?= (int) $user['id'] ?>">
-                                        <button type="submit">Supprimer</button>
+                                        <button type="submit">Mettre à la corbeille</button>
                                     </form>
                                 <?php else: ?>
                                     Aucune action possible.

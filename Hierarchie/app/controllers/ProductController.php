@@ -1,6 +1,7 @@
 <?php
 namespace app\controllers;
 
+use app\models\AuditLog;
 use app\models\Category;
 use app\models\Product;
 use app\utils\Csrf;
@@ -10,6 +11,7 @@ use app\utils\ListQuery;
 use app\utils\Money;
 use flight\database\PdoWrapper;
 use Flight;
+use Throwable;
 
 final class ProductController
 {
@@ -99,6 +101,7 @@ final class ProductController
             'product' => $product,
             'role' => $_SESSION['user']['role'],
             'message' => $message,
+            'csrfToken' => Csrf::token(),
         ]);
     }
 
@@ -188,6 +191,49 @@ final class ProductController
 
         $_SESSION['flash_message'] = 'Produit modifié avec succès.';
         Flight::redirect('/products/' . $productId);
+    }
+
+    // Mise à la corbeille (suppression logique) : le produit reste en base et restaurable
+    public function delete(string $id): void
+    {
+        if (!Csrf::verify(Flight::request()->data->csrf_token)) {
+            ErrorPage::halt(403, 'Requête invalide.');
+            return;
+        }
+
+        $productId = (int) $id;
+        $product = Product::findById($this->db, $productId);
+
+        if ($product === null) {
+            ErrorPage::halt(404, 'Produit introuvable.');
+            return;
+        }
+
+        // Action et journal dans la même transaction : l'un ne va pas sans l'autre
+        $this->db->beginTransaction();
+
+        try {
+            Product::softDelete($this->db, $productId);
+
+            AuditLog::record(
+                $this->db,
+                'product.soft_delete',
+                'product',
+                $productId,
+                (string) $product['name']
+            );
+
+            $this->db->commit();
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $exception;
+        }
+
+        $_SESSION['flash_message'] = 'Produit mis à la corbeille. Il peut être restauré depuis la corbeille.';
+        Flight::redirect('/products');
     }
 
     /* ------------------------------------------------------------------
