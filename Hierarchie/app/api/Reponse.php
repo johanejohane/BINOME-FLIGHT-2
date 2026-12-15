@@ -12,4 +12,9 @@ final class Reponse
     {
         Flight::json(['erreur' => $message], $code);
     }
+
+     public static function vide(): void
+    {
+        Flight::halt(204);
+    }
 }

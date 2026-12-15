@@ -1,14 +1,17 @@
 <?php
+
 namespace app\models;
+
 use Flight;
 use PDO;
+
 class CommandeModel
 {
     public static function lister(): array
     {
         $pdo = Flight::db();
         return $pdo->query('SELECT * FROM commandes ORDER BY id')
-                   ->fetchAll(PDO::FETCH_ASSOC);
+            ->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public static function trouver(int $id): ?array
@@ -24,12 +27,12 @@ class CommandeModel
     {
         // TODO : INSERT, retourne l'id créé
         $pdo = Flight::db();
-        $stmt = $pdo->prepare('INSERT INTO commandes (:client,:montant,:statut,:date_cmd) VALUES (?,?,?,?)');
+        $stmt = $pdo->prepare('INSERT INTO commandes (client,montant,statut,date_cmd) VALUES (:client, :montant, :statut, :date_cmd)');
         $stmt->execute([
-        ':client'=>$data['client'],
-        ':montant'=>$data['montant'],
-        ':statut'=>$data['statut'] ?? 'en_attente',
-        ':date_cmd'=>$data['date_cmd'],
+            ':client' => $data['client'],
+            ':montant' => $data['montant'],
+            ':statut' => $data['statut'] ?? 'en_attente',
+            ':date_cmd' => $data['date_cmd'],
         ]);
         return (int) Flight::db()->lastInsertId();
     }
@@ -40,11 +43,11 @@ class CommandeModel
         $pdo = Flight::db();
         $stmt = $pdo->prepare('UPDATE commandes SET client = :client,montant = :montant,statut = :statut,date_cmd = :date_cmd WHERE id = :id');
         $stmt->execute([
-        ':client'=>$data['client'],
-        ':montant'=>$data['montant'],
-        ':statut'=>$data['statut'] ?? 'en_attente',
-        ':date_cmd'=>$data['date_cmd'],
-        ':id'=> $id,
+            ':client' => $data['client'],
+            ':montant' => $data['montant'],
+            ':statut' => $data['statut'] ?? 'en_attente',
+            ':date_cmd' => $data['date_cmd'],
+            ':id' => $id,
         ]);
         return $stmt->rowCount() > 0;
     }
