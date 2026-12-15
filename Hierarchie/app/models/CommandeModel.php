@@ -7,11 +7,46 @@ use PDO;
 
 class CommandeModel
 {
-    public static function lister(): array
+    public static function lister(?string $statut = null, ?int $limite = null, int $decalage = 0): array
     {
         $pdo = Flight::db();
-        return $pdo->query('SELECT * FROM commandes ORDER BY id')
-            ->fetchAll(PDO::FETCH_ASSOC);
+        $sql = 'SELECT * FROM commandes';
+        if ($statut !== null) {
+            $sql .= ' WHERE statut = :statut';
+        }
+        $sql .= ' ORDER BY id';
+        if ($limite !== null) {
+            $sql .= ' LIMIT :limite OFFSET :decalage';
+        }
+
+        $stmt = $pdo->prepare($sql);
+        if ($statut !== null) {
+            $stmt->bindValue(':statut', $statut, PDO::PARAM_STR);
+        }
+        if ($limite !== null) {
+            $stmt->bindValue(':limite', max(0, $limite), PDO::PARAM_INT);
+            $stmt->bindValue(':decalage', max(0, $decalage), PDO::PARAM_INT);
+        }
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public static function compter(?string $statut = null): int
+    {
+        $pdo = Flight::db();
+        $sql = 'SELECT COUNT(*) FROM commandes';
+        if ($statut !== null) {
+            $sql .= ' WHERE statut = :statut';
+        }
+
+        $stmt = $pdo->prepare($sql);
+        if ($statut !== null) {
+            $stmt->bindValue(':statut', $statut, PDO::PARAM_STR);
+        }
+        $stmt->execute();
+
+        return (int) $stmt->fetchColumn();
     }
 
     public static function trouver(int $id): ?array
