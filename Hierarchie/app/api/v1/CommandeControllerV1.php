@@ -37,11 +37,24 @@ final class CommandeControllerV1
         return $data;
     }
 
+    private static function messageErreur(array $erreurs): string
+    {
+        $morceaux = [];
+        foreach ($erreurs as $champ => $message) {
+            $morceaux[] = "$champ : $message";
+        }
+        return implode(' ; ', $morceaux);
+    }
 
     public static function creer(): void
     {
         $data = self::corps();
         if ($data === null) {
+            return;
+        }
+        $erreurs = CommandeModel::valider($data);
+        if ($erreurs) {
+            Reponse::erreur(self::messageErreur($erreurs), 400);
             return;
         }
         $id = CommandeModel::creer($data);
@@ -59,10 +72,14 @@ final class CommandeControllerV1
         if ($data === null) {
             return;
         }
+        $erreurs = CommandeModel::valider($data);
+        if ($erreurs) {
+            Reponse::erreur(self::messageErreur($erreurs), 400);
+            return;
+        }
         CommandeModel::modifier($id, $data);
         Reponse::ok(CommandeModel::trouver($id));
     }
-
     public static function supprimer(int $id): void
     {
         if (CommandeModel::trouver($id) === null) {
