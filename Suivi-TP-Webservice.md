@@ -20,7 +20,7 @@
 | 4 | POST, PUT, DELETE | fait | 30|hash 658527e |
 | 5 | Validation et format d'erreur v1 | fait |30 |hash 3702c0d|
 | 6 | Pourquoi versionner (exercice) | Fait | | |
-| 7 | Version 2 | À faire | | |
+| 7 | Version 2 | En cours | | |
 | 8 | Dépréciation de la v1 | À faire | | |
 | 9 | Documentation | À faire | | |
 | 10 | Facultatif | À faire | | |

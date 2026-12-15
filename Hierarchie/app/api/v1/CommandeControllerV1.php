@@ -15,8 +15,9 @@ final class CommandeControllerV1
         Reponse::ok(CommandeModel::lister());
     }
 
-    public static function lire(int $id): void
+    public static function lire($id): void
     {
+        $id = (int) $id;
         $commande = CommandeModel::trouver($id);
         if ($commande == null) {
             Reponse::erreur('Commande introuvable', 404);
@@ -62,8 +63,9 @@ final class CommandeControllerV1
         Reponse::ok(CommandeModel::trouver($id), 201);
     }
 
-    public static function modifier(int $id): void
+    public static function modifier($id): void
     {
+        $id = (int) $id;
         if (CommandeModel::trouver($id) === null) {
             Reponse::erreur('Commande introuvable', 404);
             return;
@@ -80,8 +82,9 @@ final class CommandeControllerV1
         CommandeModel::modifier($id, $data);
         Reponse::ok(CommandeModel::trouver($id));
     }
-    public static function supprimer(int $id): void
+    public static function supprimer($id): void
     {
+        $id = (int) $id;
         if (CommandeModel::trouver($id) === null) {
             Reponse::erreur('Commande introuvable', 404);
             return;
