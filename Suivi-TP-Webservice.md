@@ -140,15 +140,15 @@ la table vide API renvoie [],oui c'est du json valide
 
 **Partie 7 — Pourquoi n'est-il pas nécessaire de dupliquer le SQL entre la v1 et la v2 ?**
 
-…
+Les deux versions utilisent le même `CommandeModel`, qui centralise les requêtes SQL. Les contrôleurs et les presenters ne changent que le contrat HTTP et la forme du JSON renvoyé.
 
 **Partie 7 — Où modifier le code si une nouvelle règle de validation apparaît ? Combien de fichiers sont concernés ?**
 
-…
+La règle doit être ajoutée dans `CommandeModel::valider()`. Un seul fichier est concerné, `app/models/CommandeModel.php`, puis les contrôleurs qui appellent cette méthode profitent de la règle partagée.
 
 **Partie 7 — Quel changement du cahier aurait pu être ajouté à la v1 sans la casser ? Pourquoi ne l'a-t-on pas fait ?**
 
-…
+Le filtre facultatif `?statut=` aurait pu être ajouté à la v1 sans casser les appels existants, car une requête sans ce paramètre aurait conservé le même résultat. Il a été réservé à la v2 afin de garder le contrat v1 figé et de regrouper les nouvelles fonctionnalités dans la nouvelle version.
 
 ---
 
