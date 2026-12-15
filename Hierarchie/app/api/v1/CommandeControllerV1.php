@@ -10,9 +10,11 @@ final class CommandeControllerV1
 {
     public static function lister(): void
     {
-        // $liste = CommandeModel::lister();
-        // Flight::json($liste);
-        Reponse::ok(CommandeModel::lister());
+        $commandes = array_map(
+            [CommandePresenterV1::class, 'presenter'],
+            CommandeModel::lister()
+        );
+        Reponse::ok($commandes);
     }
 
     public static function lire($id): void
@@ -23,8 +25,7 @@ final class CommandeControllerV1
             Reponse::erreur('Commande introuvable', 404);
             return;
         }
-        // Flight::json($commande);
-        Reponse::ok($commande);
+        Reponse::ok(CommandePresenterV1::presenter($commande));
     }
 
 
@@ -60,7 +61,8 @@ final class CommandeControllerV1
         }
         $id = CommandeModel::creer($data);
         Flight::response()->header('Location', "/api/v1/commandes/$id");
-        Reponse::ok(CommandeModel::trouver($id), 201);
+        $commande = CommandeModel::trouver($id);
+        Reponse::ok(CommandePresenterV1::presenter($commande), 201);
     }
 
     public static function modifier($id): void
@@ -80,7 +82,8 @@ final class CommandeControllerV1
             return;
         }
         CommandeModel::modifier($id, $data);
-        Reponse::ok(CommandeModel::trouver($id));
+        $commande = CommandeModel::trouver($id);
+        Reponse::ok(CommandePresenterV1::presenter($commande));
     }
     public static function supprimer($id): void
     {
