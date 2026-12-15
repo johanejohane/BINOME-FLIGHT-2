@@ -169,12 +169,12 @@ Le filtre facultatif `?statut=` aurait pu être ajouté à la v1 sans casser les
 
 | Appel testé | Réponse identique avant/après la v2 ? (oui/non) | Si non, correction apportée |
 |-------------|-----------------------------------------------|-----------------------------|
-| Liste | | |
-| Un élément | | |
-| Élément inexistant (404) | | |
-| Création | | |
-| Validation (400) | | |
-| Suppression | | |
+| Liste | oui | — |
+| Un élément | oui | — |
+| Élément inexistant (404) | oui | — |
+| Création | oui | — |
+| Validation (400) | oui | — |
+| Suppression | oui | — |
 
 ---
 
